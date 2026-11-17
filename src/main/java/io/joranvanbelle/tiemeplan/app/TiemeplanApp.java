@@ -5,6 +5,7 @@ import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.service.ThemeService;
 import io.joranvanbelle.tiemeplan.service.export.ExportService;
 import io.joranvanbelle.tiemeplan.service.export.ExportTheme;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.navigation.NavigationService;
 import io.joranvanbelle.tiemeplan.ui.navigation.Screen;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
@@ -51,7 +52,7 @@ public class TiemeplanApp extends Application {
         toolBar.getStyleClass().add("toolbar");
         toolBar.setPadding(new Insets(6, 12, 6, 12));
 
-        Label appTitle = new Label("Tiemeplan");
+        Label appTitle = new InfoLabel("Tiemeplan");
         appTitle.getStyleClass().add("app-title");
         toolBar.getItems().add(appTitle);
 
@@ -62,7 +63,7 @@ public class TiemeplanApp extends Application {
             button.getStyleClass().add("nav-button");
             button.setToggleGroup(navigationGroup);
             button.setAccessibleText("Open " + screen.getTitle());
-            button.setOnAction(event -> {
+            button.setOnAction(_ -> {
                 button.setSelected(true);
                 navigationService.navigateTo(screen);
             });
@@ -83,7 +84,7 @@ public class TiemeplanApp extends Application {
 
         Scene scene = new Scene(root, 1200, 800);
         themeService.initialize(scene);
-        themeToggle.setOnAction(e -> themeService.toggleTheme());
+        themeToggle.setOnAction(_ -> themeService.toggleTheme());
 
         stage.setTitle("Tiemeplan");
         stage.setMinWidth(1000);

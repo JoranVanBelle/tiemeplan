@@ -3,12 +3,14 @@ package io.joranvanbelle.tiemeplan.ui.view;
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
 import io.joranvanbelle.tiemeplan.backtrack.ClassSchedule;
 import io.joranvanbelle.tiemeplan.service.SolverService;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.component.ValidationBanner;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.navigation.NavigationService;
 import io.joranvanbelle.tiemeplan.ui.navigation.Screen;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.viewmodel.ClassroomViewModel;
+import io.joranvanbelle.tiemeplan.viewmodel.CourseViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioValidator;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.TimeslotViewModel;
@@ -16,8 +18,16 @@ import io.joranvanbelle.tiemeplan.viewmodel.ValidationArea;
 import io.joranvanbelle.tiemeplan.viewmodel.ValidationIssue;
 import io.joranvanbelle.tiemeplan.viewmodel.ValidationSeverity;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -29,6 +39,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -87,7 +98,7 @@ public class ConstraintsView implements ViewProvider {
         header.getChildren().addAll(titleLabel, subtitleLabel);
 
         VBox resourcesCard = createCard("Resources", "Classrooms, teachers, subjects, student groups");
-        VBox coursesCard = createCard("Courses", "Course definitions and participant mappings");
+        VBox coursesCard = createCourseFollowUpCard();
         VBox timeslotsCard = createCard("Timeslots", "Available time slots");
         VBox blockedCard = createBlockedClassroomsCard();
 
@@ -199,6 +210,149 @@ public class ConstraintsView implements ViewProvider {
         return card;
     }
 
+    private VBox createCourseFollowUpCard() {
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
+        Label title = new Label("Course Constraints");
+        title.getStyleClass().add("card-title");
+        Label subtitle = new Label("Link courses that must be scheduled in consecutive timeslots.");
+        subtitle.getStyleClass().add("card-subtitle");
+
+        ComboBox<CourseViewModel> fromCourse = new ComboBox<>();
+        fromCourse.setItems(FXCollections.observableArrayList());
+        fromCourse.setPromptText("Course to follow");
+        fromCourse.setMaxWidth(Double.MAX_VALUE);
+        fromCourse.setConverter(courseConverter());
+        ComboBox<CourseViewModel> toCourse = new ComboBox<>();
+        toCourse.setItems(FXCollections.observableArrayList());
+        toCourse.setPromptText("Next course");
+        toCourse.setMaxWidth(Double.MAX_VALUE);
+        toCourse.setConverter(courseConverter());
+
+        Button linkButton = new Button("Add link");
+        linkButton.getStyleClass().add("secondary-button");
+        Label feedback = new Label();
+        feedback.getStyleClass().add("card-subtitle");
+        VBox chains = new VBox(8);
+        Runnable[] refreshRef = new Runnable[1];
+        refreshRef[0] = () -> {
+            List<CourseViewModel> courses = scenarioViewModel.courses();
+
+            Set<String> hasPredecessor = courses.stream()
+                    .map(CourseViewModel::nextCourseId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+
+            CourseViewModel selectedFrom = fromCourse.getValue();
+            CourseViewModel selectedTo = toCourse.getValue();
+            fromCourse.getItems().setAll(courses.stream()
+                    .filter(c -> !c.hasNextCourseId() && c != selectedTo)
+                    .toList());
+            toCourse.getItems().setAll(courses.stream()
+                    .filter(c -> !hasPredecessor.contains(c.id()) && c != selectedFrom)
+                    .toList());
+
+            if (!fromCourse.getItems().contains(fromCourse.getValue())) {
+                fromCourse.setValue(null);
+            }
+            if (!toCourse.getItems().contains(toCourse.getValue())) {
+                toCourse.setValue(null);
+            }
+            linkButton.setDisable(fromCourse.getItems().isEmpty() || toCourse.getItems().isEmpty()
+                    || (selectedFrom != null && selectedFrom == selectedTo));
+
+            chains.getChildren().clear();
+            Map<String, CourseViewModel> byId = courses.stream()
+                    .collect(Collectors.toMap(
+                            CourseViewModel::id, Function.identity(), (a, _) -> a));
+
+            Set<String> visited = new HashSet<>();
+            List<List<CourseViewModel>> linkedChains = new ArrayList<>();
+            for (CourseViewModel start : courses) {
+                if (hasPredecessor.contains(start.id()) || visited.contains(start.id())) {
+                    continue;
+                }
+                List<CourseViewModel> chain = new ArrayList<>();
+                CourseViewModel current = start;
+                while (current != null && visited.add(current.id())) {
+                    chain.add(current);
+                    current = byId.get(current.nextCourseId());
+                }
+                if (chain.size() > 1) {
+                    linkedChains.add(chain);
+                }
+            }
+            if (linkedChains.isEmpty()) {
+                Label empty = new Label(courses.isEmpty() ? "Add courses before creating follow-up chains."
+                        : "No follow-up chains yet.");
+                empty.getStyleClass().add("card-subtitle");
+                chains.getChildren().add(empty);
+            } else {
+                for (List<CourseViewModel> chain : linkedChains) {
+                    HBox row = new HBox(6);
+                    row.setAlignment(Pos.CENTER_LEFT);
+                    for (int i = 0; i < chain.size(); i++) {
+                        Label courseLabel = new Label(chain.get(i).courseLabel());
+                        courseLabel.setWrapText(true);
+                        row.getChildren().add(courseLabel);
+                        if (i < chain.size() - 1) {
+                            Label arrow = new Label("→");
+                            arrow.getStyleClass().add("card-subtitle");
+                            Button split = new Button("Split");
+                            split.getStyleClass().add("ghost-button");
+                            CourseViewModel predecessor = chain.get(i);
+                            split.setAccessibleText("Split chain after " + predecessor.courseLabel());
+                            split.setOnAction(event -> {
+                                predecessor.nextCourseId(null);
+                                feedback.setText("Chain split after " + predecessor.courseLabel() + ".");
+                                refreshRef[0].run();
+                            });
+                            row.getChildren().addAll(arrow, split);
+                        }
+                    }
+                    chains.getChildren().add(row);
+                }
+            }
+        };
+        linkButton.setOnAction(_ -> {
+            CourseViewModel from = fromCourse.getValue();
+            CourseViewModel to = toCourse.getValue();
+            if (from == null || to == null || from == to)
+                return;
+            from.nextCourseId(to.id());
+            feedback.setText("Linked " + from.courseLabel() + " to " + to.courseLabel() + ".");
+            fromCourse.setValue(null);
+            toCourse.setValue(null);
+            refreshRef[0].run();
+        });
+        fromCourse.valueProperty().addListener((obs, oldValue, newValue) -> refreshRef[0].run());
+        toCourse.valueProperty().addListener((obs, oldValue, newValue) -> refreshRef[0].run());
+        HBox editor = new HBox(8, fromCourse, toCourse, linkButton);
+        editor.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(fromCourse, javafx.scene.layout.Priority.ALWAYS);
+        HBox.setHgrow(toCourse, javafx.scene.layout.Priority.ALWAYS);
+        Label sectionTitle = new Label("Follow-up chains");
+        sectionTitle.getStyleClass().add("card-title");
+        card.getChildren().addAll(title, subtitle, editor, feedback, new Separator(), sectionTitle, chains);
+        refreshRef[0].run();
+
+        return card;
+    }
+
+    private StringConverter<CourseViewModel> courseConverter() {
+        return new StringConverter<>() {
+            @Override
+            public String toString(CourseViewModel course) {
+                return course == null ? "" : course.courseLabel();
+            }
+
+            @Override
+            public CourseViewModel fromString(String value) {
+                return null;
+            }
+        };
+    }
+
     private VBox createBlockedClassroomsCard() {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
@@ -291,7 +445,7 @@ public class ConstraintsView implements ViewProvider {
             room.occupiedTimeslots().remove(selected);
         });
 
-        card.getChildren().addAll(title, subtitle, form, new Label("Blocked for selected classroom"), blockedList,
+        card.getChildren().addAll(title, subtitle, form, new InfoLabel("Blocked for selected classroom"), blockedList,
                 removeBlock);
         return card;
     }

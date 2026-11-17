@@ -46,7 +46,7 @@ public class ClassScheduleAssert extends AbstractAssert<ClassScheduleAssert, Cla
         return this;
     }
 
-    public ClassScheduleAssert containsOnlyScheduledCoursed(ScheduledCourse... expectedCourses) {
+    public ClassScheduleAssert containsOnlyScheduledCourses(ScheduledCourse... expectedCourses) {
         isNotNull();
 
         var expectedCoursesList = Arrays.stream(expectedCourses)

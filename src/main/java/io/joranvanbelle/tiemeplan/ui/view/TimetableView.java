@@ -107,7 +107,7 @@ public class TimetableView implements ViewProvider {
                 exportButton.getStyleClass().add("primary-button");
                 exportButton.setTooltip(new Tooltip("Export the timetable as PDF, CSV, or PNG."));
                 exportButton.setAccessibleText("Export timetable");
-                exportButton.setOnAction(event -> openExportDialog(solution));
+                exportButton.setOnAction(_ -> openExportDialog(solution));
                 root.getChildren().addAll(headerWithAction(headerText, exportButton), createStatusRow(),
                         createGrid(solution));
                 return root;

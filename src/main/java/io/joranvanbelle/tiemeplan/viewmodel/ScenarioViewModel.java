@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.model.ScenarioDto;
 import io.joranvanbelle.tiemeplan.model.ScenarioMapper;
 import io.joranvanbelle.tiemeplan.model.SubjectDto;
 import io.joranvanbelle.tiemeplan.model.TeacherDto;
+import io.joranvanbelle.tiemeplan.util.ApplicationLogger;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
@@ -17,6 +18,8 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 public class ScenarioViewModel {
+
+    private static final ApplicationLogger LOGGER = ApplicationLogger.getLogger(ScenarioViewModel.class);
 
     private final ObservableList<ClassroomViewModel> classrooms = FXCollections.observableArrayList(
             classroom -> new Observable[] { classroom.nameProperty(), classroom.capacityProperty(),
@@ -42,6 +45,17 @@ public class ScenarioViewModel {
 
     public ObservableList<CourseViewModel> courses() {
         return courses;
+    }
+
+    public void removeCourse(CourseViewModel model) {
+        courses.remove(model);
+        courses.forEach(course -> {
+            if (model.id().equals(course.nextCourseId())) {
+                LOGGER.debug(
+                        "Removing link between removed course %s and course %s".formatted(model.id(), course.id()));
+                course.nextCourseId(null);
+            }
+        });
     }
 
     public ObservableList<String> teachers() {
