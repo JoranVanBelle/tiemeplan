@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.model;
 
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
+import io.joranvanbelle.tiemeplan.variables.NextCourseId;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
@@ -10,6 +11,7 @@ import io.joranvanbelle.tiemeplan.variables.Timeslot;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,8 @@ class ScenarioMapperTest {
         var timeslot = new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0));
         var classroom = new Classroom("room1", 30, List.of(timeslot));
         var group = new StudentGroup("1A", 10);
-        var course = new Course(new Teacher("Ms. Smith"), new Subject("Math"), List.of(group));
+        var course = new Course(UUID.randomUUID().toString(), new Teacher("Ms. Smith"), new Subject("Math"),
+                List.of(group), NextCourseId.none());
         var scenario = new ScenarioDto(ScenarioDto.CURRENT_SCHEMA_VERSION,
                 List.of(ScenarioMapper.toDto(course)),
                 List.of(ScenarioMapper.toDto(classroom)),

@@ -9,14 +9,15 @@ import java.util.List;
 
 /**
  * take in all the variables:
- * - Classroom
- * - StudentGroup
- * - Subject
- * - Teacher
- * - Timeslot
+ * <ul>
+ * <li>Classroom</li>
+ * <li>StudentGroup</li>
+ * <li>Subject</li>
+ * <li>Teacher</li>
+ * <li>Timeslot</li>
+ * </ul>
  * run through all possible combinations until each group is able to take their
  * course
- * Each subject should be given X amount of times
  */
 public class Solver {
 
@@ -38,7 +39,9 @@ public class Solver {
                 .filter(c -> !c.occupiedTimeslots().isEmpty())
                 .toList();
 
-        return solve(0, totalCourses, ClassSchedule.empty().addUnavailability(occupiedClassRooms), cancellationToken);
+        return solve(0, totalCourses, ClassSchedule.empty()
+                .withTimeslots(timeslots)
+                .addUnavailability(occupiedClassRooms), cancellationToken);
     }
 
     private BacktrackResult solve(int courseIdx, List<Course> totalCourses, ClassSchedule classSchedule,

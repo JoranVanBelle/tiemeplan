@@ -23,7 +23,7 @@ public record ScheduledCourse(Classroom classroom, Timeslot timeslot, Course cou
         private Builder() {
         }
 
-        public Builder alwaysFreeClassroom(String name, int capacity) {
+        public Builder classroom(String name, int capacity) {
             this.classroom = new Classroom(name, capacity, List.of());
             return this;
         }

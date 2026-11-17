@@ -51,7 +51,7 @@ public class AboutView implements ViewProvider {
         logo.getStyleClass().add("about-logo");
         logo.setAccessibleText("Tiemeplan logo");
 
-        Label appName = new Label(AppInfo.getName());
+        Label appName = new Label(AppInfo.getName()); // todo - create components for all `new Label()'s`
         appName.getStyleClass().add("screen-title");
         Label versionPill = new Label("v " + AppInfo.getVersion());
         versionPill.getStyleClass().add("version-pill");

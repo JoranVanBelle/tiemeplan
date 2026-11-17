@@ -551,3 +551,7 @@
     -fx-font-size: 12px;
     -fx-text-fill: -color-text-secondary;
 }
+
+.info-label {
+    -fx-text-fill: -color-text-secondary;
+}

@@ -33,11 +33,11 @@ public class StudentGroupViewModel {
         return name;
     }
 
-    public String getName() {
+    public String name() {
         return name.get();
     }
 
-    public void setName(String value) {
+    public void name(String value) {
         name.set(value);
     }
 
@@ -45,11 +45,11 @@ public class StudentGroupViewModel {
         return size;
     }
 
-    public int getSize() {
+    public int size() {
         return size.get();
     }
 
-    public void setSize(int value) {
+    public void size(int value) {
         size.set(value);
     }
 

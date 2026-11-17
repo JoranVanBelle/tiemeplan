@@ -40,11 +40,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 public class CoursesView implements ViewProvider {
-    private final ScenarioViewModel scenarioViewModel;
 
-    public CoursesView() {
-        this(new ScenarioViewModel());
-    }
+    private final ScenarioViewModel scenarioViewModel;
 
     public CoursesView(ScenarioViewModel scenarioViewModel) {
         this.scenarioViewModel = scenarioViewModel;
@@ -86,9 +83,9 @@ public class CoursesView implements ViewProvider {
                 () -> {
                     StringBuilder sb = new StringBuilder();
                     for (StudentGroupViewModel g : c.getValue().studentGroups()) {
-                        if (sb.length() > 0)
+                        if (!sb.isEmpty())
                             sb.append(", ");
-                        sb.append(g.getName());
+                        sb.append(g.name());
                     }
                     return sb.toString();
                 },
@@ -147,10 +144,10 @@ public class CoursesView implements ViewProvider {
             TableRow<CourseViewModel> row = new TableRow<>();
             row.setOnDragDetected(event -> {
                 if (!row.isEmpty()) {
-                    Integer idx = row.getIndex();
+                    var idx = row.getIndex();
                     Dragboard db = row.startDragAndDrop(TransferMode.MOVE);
                     ClipboardContent cc = new ClipboardContent();
-                    cc.putString(idx.toString());
+                    cc.putString(String.valueOf(idx));
                     db.setContent(cc);
                     row.setOpacity(0.5);
                     event.consume();
@@ -195,14 +192,14 @@ public class CoursesView implements ViewProvider {
         HBox actions = new HBox(8);
         Button addBtn = new Button("Add Course");
         addBtn.getStyleClass().add("primary-button");
-        addBtn.setOnAction(e -> showAddDialog());
+        addBtn.setOnAction(_ -> showAddDialog());
         Button removeBtn = new Button("Remove");
         removeBtn.getStyleClass().add("ghost-button");
         removeBtn.setOnAction(e -> {
             var sel = table.getSelectionModel().getSelectedItem();
             if (sel != null) {
                 int idx = table.getSelectionModel().getSelectedIndex();
-                scenarioViewModel.courses().remove(sel);
+                scenarioViewModel.removeCourse(sel);
                 if (idx >= 0 && idx < table.getItems().size()) {
                     table.getSelectionModel().select(idx);
                 } else if (!table.getItems().isEmpty()) {
@@ -265,7 +262,7 @@ public class CoursesView implements ViewProvider {
                     public String toString(StudentGroupViewModel object) {
                         if (object == null)
                             return "";
-                        return object.getName() + " (" + object.getSize() + ")";
+                        return object.name() + " (" + object.size() + ")";
                     }
 
                     @Override

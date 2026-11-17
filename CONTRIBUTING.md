@@ -40,7 +40,7 @@ When reporting a bug, try to include:
 - A clear description of the problem.
 - Steps to reproduce the issue.
 - Expected behaviour and actual behaviour.
-- The diagnostic information, found in the bottom left corner in the About-dialog.
+- The diagnostic information, found in the bottom right corner in the About-dialog.
 - Screenshots or error logs, if applicable.
 
 Please check existing issues before creating a new one to avoid duplicates.

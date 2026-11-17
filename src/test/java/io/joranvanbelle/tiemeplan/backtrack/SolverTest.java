@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.ClassScheduleAssert;
 import io.joranvanbelle.tiemeplan.CourseMother;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
+import io.joranvanbelle.tiemeplan.variables.NextCourseId;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
@@ -34,16 +35,19 @@ public class SolverTest {
         // when
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup("1A", 10)
                         .build(),
                 CourseMother.newCourse()
+                        .id("Math")
                         .teacher("Ms. Johansen")
                         .subject("Math")
                         .studentGroup("2A", 10)
                         .build(),
                 CourseMother.newCourse()
+                        .id("PE")
                         .teacher("Mr. Smith")
                         .subject("PE")
                         .studentGroup("3A", 10)
@@ -54,32 +58,38 @@ public class SolverTest {
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(3)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 100)
+                                        .classroom("room1", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup("1A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 100)
+                                        .classroom("room1", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
                                         .course(Course.newBuilder()
+                                                .id("Math")
                                                 .teacher("Ms. Johansen")
                                                 .subject("Math")
                                                 .studentGroup("2A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 100)
+                                        .classroom("room1", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(12, 0))
                                         .course(Course.newBuilder()
+                                                .id("PE")
                                                 .teacher("Mr. Smith")
                                                 .subject("PE")
                                                 .studentGroup("3A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
@@ -99,16 +109,19 @@ public class SolverTest {
         // when
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup("1A", 10)
                         .build(),
                 CourseMother.newCourse()
+                        .id("Math")
                         .teacher("Ms. Johansen")
                         .subject("Math")
                         .studentGroup("2A", 10)
                         .build(),
                 CourseMother.newCourse()
+                        .id("PE")
                         .teacher("Mr. Smith")
                         .subject("PE")
                         .studentGroup("3A", 10)
@@ -119,32 +132,38 @@ public class SolverTest {
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(3)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 100)
+                                        .classroom("room1", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup("1A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room2", 100)
+                                        .classroom("room2", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("Math")
                                                 .teacher("Ms. Johansen")
                                                 .subject("Math")
                                                 .studentGroup("2A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 100)
+                                        .classroom("room1", 100)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
                                         .course(Course.newBuilder()
+                                                .id("PE")
                                                 .teacher("Mr. Smith")
                                                 .subject("PE")
                                                 .studentGroup("3A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
@@ -163,6 +182,7 @@ public class SolverTest {
         // when
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup("1A", 15)
@@ -173,14 +193,16 @@ public class SolverTest {
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(1)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room2", 20)
+                                        .classroom("room2", 20)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup("1A", 15)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
@@ -198,6 +220,7 @@ public class SolverTest {
         // when
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup(
@@ -210,16 +233,18 @@ public class SolverTest {
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(1)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room2", 20)
+                                        .classroom("room2", 20)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup(
                                                         List.of(new StudentGroup("1A", 10),
                                                                 new StudentGroup("2B", 10)))
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
@@ -241,18 +266,21 @@ public class SolverTest {
         StudentGroup studentGroup2 = new StudentGroup("2B", 10);
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("Math1")
                         .teacher("Ms. Johansen")
                         .subject("Math")
                         .studentGroup(
                                 List.of(studentGroup2))
                         .build(),
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup(
                                 List.of(studentGroup1, studentGroup2))
                         .build(),
                 CourseMother.newCourse()
+                        .id("Math2")
                         .teacher("Ms. Johansen")
                         .subject("Math")
                         .studentGroup(List.of(studentGroup1))
@@ -260,48 +288,51 @@ public class SolverTest {
         var result = solver.solve(courses);
 
         // then
-        // todo - more favorable would be to schedule Ms. Johansen at 10 and at 11 so
-        // that she had no gaps in her schedule
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(3)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 10)
+                                        .classroom("room1", 10)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("Math1")
                                                 .teacher("Ms. Johansen")
                                                 .subject("Math")
                                                 .studentGroup(
                                                         List.of(studentGroup2))
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room2", 20)
+                                        .classroom("room2", 20)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup(
                                                         List.of(studentGroup1,
                                                                 studentGroup2))
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
-                                        .alwaysFreeClassroom("room1", 10)
+                                        .classroom("room1", 10)
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(13, 0))
                                         .course(Course.newBuilder()
+                                                .id("Math2")
                                                 .teacher("Ms. Johansen")
                                                 .subject("Math")
                                                 .studentGroup(
                                                         List.of(studentGroup1))
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
 
     @Test
     void onlyUseAvailableClassRooms() {
-
         // given
         var availableClassRooms = List.of(
                 new Classroom("room1", 100,
@@ -317,11 +348,13 @@ public class SolverTest {
         // when
         var courses = List.of(
                 CourseMother.newCourse()
+                        .id("English")
                         .teacher("Mr. Johnson")
                         .subject("English")
                         .studentGroup("1A", 10)
                         .build(),
                 CourseMother.newCourse()
+                        .id("Math")
                         .teacher("Ms. Johansen")
                         .subject("Math")
                         .studentGroup("2A", 10)
@@ -332,15 +365,17 @@ public class SolverTest {
         assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
                 res -> ClassScheduleAssert.assertThat(res.solution())
                         .hasNumberOfCourses(2)
-                        .containsOnlyScheduledCoursed(
+                        .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
                                         .classroom("room3", 100,
                                                 List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))))
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
+                                                .id("English")
                                                 .teacher("Mr. Johnson")
                                                 .subject("English")
                                                 .studentGroup("1A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build(),
                                 ScheduledCourse.newBuilder()
@@ -348,9 +383,11 @@ public class SolverTest {
                                                 List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))))
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
                                         .course(Course.newBuilder()
+                                                .id("Math")
                                                 .teacher("Ms. Johansen")
                                                 .subject("Math")
                                                 .studentGroup("2A", 10)
+                                                .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
     }
@@ -382,16 +419,19 @@ public class SolverTest {
                                 new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))),
                         List.of(
                                 CourseMother.newCourse()
+                                        .id("English")
                                         .teacher("Mr. Johnson")
                                         .subject("English")
                                         .studentGroup("1A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("Math")
                                         .teacher("Ms. Johansen")
                                         .subject("Math")
                                         .studentGroup("2A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("PE")
                                         .teacher("Mr. Smith")
                                         .subject("PE")
                                         .studentGroup("3A", 10)
@@ -402,16 +442,19 @@ public class SolverTest {
                         List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
                         List.of(
                                 CourseMother.newCourse()
+                                        .id("English")
                                         .teacher("Mr. Johnson")
                                         .subject("English")
                                         .studentGroup("1A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("Math")
                                         .teacher("Ms. Johansen")
                                         .subject("Math")
                                         .studentGroup("2A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("PE")
                                         .teacher("Mr. Smith")
                                         .subject("PE")
                                         .studentGroup("3A", 10)
@@ -420,11 +463,13 @@ public class SolverTest {
                         List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
                         List.of(
                                 CourseMother.newCourse()
+                                        .id("English")
                                         .teacher("Mr. Johnson")
                                         .subject("English")
                                         .studentGroup("1A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("Math")
                                         .teacher("Ms. Johnson")
                                         .subject("Math")
                                         .studentGroup("2A", 10)
@@ -434,6 +479,7 @@ public class SolverTest {
                         List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
                         List.of(
                                 CourseMother.newCourse()
+                                        .id("English")
                                         .teacher("Mr. Johnson")
                                         .subject("English")
                                         .studentGroup(List.of(new StudentGroup("1A", 7),
@@ -448,14 +494,203 @@ public class SolverTest {
                                 new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))),
                         List.of(
                                 CourseMother.newCourse()
+                                        .id("English")
                                         .teacher("Mr. Johnson")
                                         .subject("English")
                                         .studentGroup("1A", 10)
                                         .build(),
                                 CourseMother.newCourse()
+                                        .id("Math")
                                         .teacher("Ms. Johansen")
                                         .subject("Math")
                                         .studentGroup("2A", 10)
                                         .build())));
+    }
+
+    @Test
+    void respectChainOfCourses_oneProcessor() {
+        // given
+        var availableClassRooms = List.of(
+                new Classroom("room1", 100, List.of()),
+                new Classroom("room2", 100, List.of()));
+        var availableTimeslots = List.of(
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(12, 0)));
+        var solver = new Solver(availableClassRooms, availableTimeslots);
+
+        // when
+        var courses = List.of(
+                CourseMother.newCourse()
+                        .id("English")
+                        .teacher("Mr. Johnson")
+                        .subject("English")
+                        .studentGroup("1A", 10)
+                        .build(),
+                CourseMother.newCourse()
+                        .id("Math")
+                        .teacher("Ms. Johansen")
+                        .subject("Math")
+                        .studentGroup("2A", 10)
+                        .nextCourseId("PE")
+                        .build(),
+                CourseMother.newCourse()
+                        .id("PE")
+                        .teacher("Mr. Smith")
+                        .subject("PE")
+                        .studentGroup("3A", 10)
+                        .build(),
+                CourseMother.newCourse()
+                        .id("Economics")
+                        .teacher("Mr. Doe")
+                        .subject("Economics")
+                        .studentGroup("4A", 10)
+                        .nextCourseId("English")
+                        .build());
+        var result = solver.solve(courses);
+
+        // then
+        assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
+                res -> ClassScheduleAssert.assertThat(res.solution())
+                        .hasNumberOfCourses(4)
+                        .containsOnlyScheduledCourses(
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room1", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
+                                        .course(Course.newBuilder()
+                                                .id("Math")
+                                                .teacher("Ms. Johansen")
+                                                .subject("Math")
+                                                .studentGroup("2A", 10)
+                                                .nextCourseId("PE")
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room2", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
+                                        .course(Course.newBuilder()
+                                                .id("PE")
+                                                .teacher("Mr. Smith")
+                                                .subject("PE")
+                                                .studentGroup("3A", 10)
+                                                .nextCourseId(NextCourseId.none())
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room2", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
+                                        .course(Course.newBuilder()
+                                                .id("Economics")
+                                                .teacher("Mr. Doe")
+                                                .subject("Economics")
+                                                .studentGroup("4A", 10)
+                                                .nextCourseId("English")
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room1", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
+                                        .course(Course.newBuilder()
+                                                .id("English")
+                                                .teacher("Mr. Johnson")
+                                                .subject("English")
+                                                .studentGroup("1A", 10)
+                                                .nextCourseId(NextCourseId.none())
+                                                .build())
+                                        .build()));
+    }
+
+    @Test
+    void respectChainOfCourses_multipleProcessors() {
+        // given
+        var availableClassRooms = List.of(
+                new Classroom("room1", 100, List.of()),
+                new Classroom("room2", 100, List.of()));
+        var availableTimeslots = List.of(
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(12, 0)));
+        var solver = new Solver(availableClassRooms, availableTimeslots);
+
+        // when
+        var courses = List.of(
+                CourseMother.newCourse()
+                        .id("English")
+                        .teacher("Mr. Johnson")
+                        .subject("English")
+                        .studentGroup("1A", 10)
+                        .build(),
+                CourseMother.newCourse()
+                        .id("Math")
+                        .teacher("Ms. Johansen")
+                        .subject("Math")
+                        .studentGroup("2A", 10)
+                        .nextCourseId("PE")
+                        .build(),
+                CourseMother.newCourse()
+                        .id("PE")
+                        .teacher("Mr. Smith")
+                        .subject("PE")
+                        .studentGroup("3A", 10)
+                        .build(),
+                CourseMother.newCourse()
+                        .id("Economics")
+                        .teacher("Mr. Doe")
+                        .subject("Economics")
+                        .studentGroup("4A", 10)
+                        .nextCourseId("PE")
+                        .build());
+        var result = solver.solve(courses);
+
+        // then
+        assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
+                res -> ClassScheduleAssert.assertThat(res.solution())
+                        .hasNumberOfCourses(4)
+                        .containsOnlyScheduledCourses(
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room1", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
+                                        .course(Course.newBuilder()
+                                                .id("English")
+                                                .teacher("Mr. Johnson")
+                                                .subject("English")
+                                                .studentGroup("1A", 10)
+                                                .nextCourseId(NextCourseId.none())
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room1", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
+                                        .course(Course.newBuilder()
+                                                .id("Math")
+                                                .teacher("Ms. Johansen")
+                                                .subject("Math")
+                                                .studentGroup("2A", 10)
+                                                .nextCourseId("PE")
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room2", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
+                                        .course(Course.newBuilder()
+                                                .id("Economics")
+                                                .teacher("Mr. Doe")
+                                                .subject("Economics")
+                                                .studentGroup("4A", 10)
+                                                .nextCourseId("PE")
+                                                .build())
+                                        .build(),
+                                ScheduledCourse.newBuilder()
+                                        .classroom("room1", 100)
+                                        .timeslot(DayOfWeek.MONDAY, LocalTime.of(12, 0))
+                                        .course(Course.newBuilder()
+                                                .id("PE")
+                                                .teacher("Mr. Smith")
+                                                .subject("PE")
+                                                .studentGroup("3A", 10)
+                                                .nextCourseId(NextCourseId.none())
+                                                .build())
+                                        .build()));
+
     }
 }
