@@ -6,11 +6,10 @@ name: ci
 on:
   push:
     paths-ignore:
-      - '.github/workflows/maven.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/pr.yml'
       - '.github/workflows/release.yml'
       - 'README.md'
-    branches: [ "main" ]
-  pull_request:
     branches: [ "main" ]
 
 jobs:

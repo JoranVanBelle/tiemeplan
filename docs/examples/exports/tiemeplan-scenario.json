@@ -1,0 +1,294 @@
+{
+  "schemaVersion" : 2,
+  "appVersion" : "0.1.0",
+  "courses" : [ {
+    "id" : "32495cdd-1c9e-47bf-8e1a-d2a3bdfb16c8",
+    "teacher" : {
+      "value" : "TeacherX"
+    },
+    "subject" : {
+      "value" : "Math"
+    },
+    "studentGroups" : [ {
+      "name" : "Group1",
+      "size" : 20
+    }, {
+      "name" : "Group2",
+      "size" : 20
+    }, {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "dd3dcf42-01cf-4b8a-bd03-85553dd853b1",
+    "teacher" : {
+      "value" : "TeacherX"
+    },
+    "subject" : {
+      "value" : "Math"
+    },
+    "studentGroups" : [ {
+      "name" : "Group1",
+      "size" : 20
+    }, {
+      "name" : "Group2",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "d39a38b2-5828-4a7b-90b6-77f07ef56fdb",
+    "teacher" : {
+      "value" : "TeacherX"
+    },
+    "subject" : {
+      "value" : "Math"
+    },
+    "studentGroups" : [ {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "6b497cff-6889-4465-8577-5d1c4789a929",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group1",
+      "size" : 20
+    } ],
+    "nextCourseId" : "7d51939f-7336-4945-bd01-8b88ac7fcd41"
+  }, {
+    "id" : "7d51939f-7336-4945-bd01-8b88ac7fcd41",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group2",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "61f5dcd2-cb8e-4744-85df-c40089d2add8",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : "60567a29-69b0-4085-9295-3e036f8542e5"
+  }, {
+    "id" : "c10bf071-ef65-4f2c-a0e7-1b3033d4ae72",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group1",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "78767735-7b64-4137-ae0a-bf18b8294b34",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group2",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "60567a29-69b0-4085-9295-3e036f8542e5",
+    "teacher" : {
+      "value" : "TeacherY"
+    },
+    "subject" : {
+      "value" : "English"
+    },
+    "studentGroups" : [ {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "cf78dfda-a58c-4629-98d9-af0da3251bb6",
+    "teacher" : {
+      "value" : "TeacherZ"
+    },
+    "subject" : {
+      "value" : "French"
+    },
+    "studentGroups" : [ {
+      "name" : "Group1",
+      "size" : 20
+    }, {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : "136cd0f5-d665-4215-bfab-15eef893ec7f"
+  }, {
+    "id" : "136cd0f5-d665-4215-bfab-15eef893ec7f",
+    "teacher" : {
+      "value" : "TeacherZ"
+    },
+    "subject" : {
+      "value" : "French"
+    },
+    "studentGroups" : [ {
+      "name" : "Group2",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "52d96c4b-c067-4a57-8449-3d223c76d2e7",
+    "teacher" : {
+      "value" : "TeacherZ"
+    },
+    "subject" : {
+      "value" : "French"
+    },
+    "studentGroups" : [ {
+      "name" : "Group2",
+      "size" : 20
+    }, {
+      "name" : "Group1",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  }, {
+    "id" : "2b1df916-72af-4d79-bf6d-9ab0e9b65735",
+    "teacher" : {
+      "value" : "TeacherZ"
+    },
+    "subject" : {
+      "value" : "French"
+    },
+    "studentGroups" : [ {
+      "name" : "Group3",
+      "size" : 20
+    } ],
+    "nextCourseId" : null
+  } ],
+  "classrooms" : [ {
+    "name" : "RoomA",
+    "capacity" : 20,
+    "occupiedTimeslots" : [ ]
+  }, {
+    "name" : "RoomB",
+    "capacity" : 30,
+    "occupiedTimeslots" : [ {
+      "dayOfWeek" : "MONDAY",
+      "startTime" : "09:00:00"
+    } ]
+  }, {
+    "name" : "RoomC",
+    "capacity" : 50,
+    "occupiedTimeslots" : [ ]
+  }, {
+    "name" : "Room D",
+    "capacity" : 60,
+    "occupiedTimeslots" : [ ]
+  } ],
+  "timeslots" : [ {
+    "dayOfWeek" : "MONDAY",
+    "startTime" : "09:00:00"
+  }, {
+    "dayOfWeek" : "MONDAY",
+    "startTime" : "10:00:00"
+  }, {
+    "dayOfWeek" : "MONDAY",
+    "startTime" : "11:00:00"
+  }, {
+    "dayOfWeek" : "TUESDAY",
+    "startTime" : "09:00:00"
+  }, {
+    "dayOfWeek" : "TUESDAY",
+    "startTime" : "10:00:00"
+  }, {
+    "dayOfWeek" : "TUESDAY",
+    "startTime" : "11:00:00"
+  }, {
+    "dayOfWeek" : "WEDNESDAY",
+    "startTime" : "09:00:00"
+  }, {
+    "dayOfWeek" : "WEDNESDAY",
+    "startTime" : "10:00:00"
+  }, {
+    "dayOfWeek" : "WEDNESDAY",
+    "startTime" : "11:00:00"
+  }, {
+    "dayOfWeek" : "THURSDAY",
+    "startTime" : "09:00:00"
+  }, {
+    "dayOfWeek" : "THURSDAY",
+    "startTime" : "10:00:00"
+  }, {
+    "dayOfWeek" : "THURSDAY",
+    "startTime" : "11:00:00"
+  }, {
+    "dayOfWeek" : "FRIDAY",
+    "startTime" : "09:00:00"
+  }, {
+    "dayOfWeek" : "FRIDAY",
+    "startTime" : "10:00:00"
+  }, {
+    "dayOfWeek" : "FRIDAY",
+    "startTime" : "11:00:00"
+  }, {
+    "dayOfWeek" : "MONDAY",
+    "startTime" : "13:00:00"
+  }, {
+    "dayOfWeek" : "TUESDAY",
+    "startTime" : "13:00:00"
+  }, {
+    "dayOfWeek" : "WEDNESDAY",
+    "startTime" : "13:00:00"
+  }, {
+    "dayOfWeek" : "FRIDAY",
+    "startTime" : "13:00:00"
+  }, {
+    "dayOfWeek" : "THURSDAY",
+    "startTime" : "13:00:00"
+  } ],
+  "teachers" : [ {
+    "value" : "TeacherX"
+  }, {
+    "value" : "TeacherY"
+  }, {
+    "value" : "TeacherZ"
+  } ],
+  "subjects" : [ {
+    "value" : "Math"
+  }, {
+    "value" : "English"
+  }, {
+    "value" : "French"
+  } ],
+  "studentGroups" : [ {
+    "name" : "Group1",
+    "size" : 20
+  }, {
+    "name" : "Group2",
+    "size" : 20
+  }, {
+    "name" : "Group3",
+    "size" : 20
+  } ]
+}
