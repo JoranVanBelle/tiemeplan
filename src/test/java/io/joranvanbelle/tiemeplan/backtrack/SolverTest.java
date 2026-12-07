@@ -5,7 +5,9 @@ import io.joranvanbelle.tiemeplan.CourseMother;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.NextCourseId;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
+import io.joranvanbelle.tiemeplan.variables.Teacher;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
 import java.time.DayOfWeek;
@@ -336,10 +338,12 @@ public class SolverTest {
         // given
         var availableClassRooms = List.of(
                 new Classroom("room1", 100,
-                        List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
-                                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)))),
-                new Classroom("room2", 100, List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)))),
-                new Classroom("room3", 100, List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)))));
+                        List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
+                                OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))))),
+                new Classroom("room2", 100,
+                        List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))))),
+                new Classroom("room3", 100,
+                        List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))))));
         var availableTimeslots = List.of(
                 new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
                 new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)));
@@ -368,7 +372,8 @@ public class SolverTest {
                         .containsOnlyScheduledCourses(
                                 ScheduledCourse.newBuilder()
                                         .classroom("room3", 100,
-                                                List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))))
+                                                List.of(OccupiedTimeslot
+                                                        .of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)))))
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))
                                         .course(Course.newBuilder()
                                                 .id("English")
@@ -380,7 +385,8 @@ public class SolverTest {
                                         .build(),
                                 ScheduledCourse.newBuilder()
                                         .classroom("room2", 100,
-                                                List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))))
+                                                List.of(OccupiedTimeslot
+                                                        .of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)))))
                                         .timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))
                                         .course(Course.newBuilder()
                                                 .id("Math")
@@ -390,6 +396,56 @@ public class SolverTest {
                                                 .nextCourseId(NextCourseId.none())
                                                 .build())
                                         .build()));
+    }
+
+    @Test
+    void onlyScheduleTeacherWhenAvailable() {
+        // given
+        var availableClassRooms = List.of(new Classroom("room1", 100, List.of()));
+        var availableTimeslots = List.of(
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)));
+        var solver = new Solver(availableClassRooms, availableTimeslots);
+        var teacher = new Teacher("Mr. Johnson",
+                List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)))));
+
+        // when
+        var result = solver.solve(List.of(Course.newBuilder()
+                .id("English")
+                .teacher(teacher)
+                .subject("English")
+                .studentGroup("1A", 10)
+                .nextCourseId(NextCourseId.none())
+                .build()));
+
+        // then
+        assertThat(result).isInstanceOfSatisfying(BacktrackResult.Success.class,
+                res -> assertThat(res.solution().assignedCourses())
+                        .extracting(ScheduledCourse::timeslot)
+                        .containsExactly(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))));
+    }
+
+    @Test
+    void teacherUnavailabilityAppliesToAllCoursesOfThatTeacher() {
+        // given
+        var availableClassRooms = List.of(new Classroom("room1", 100, List.of()),
+                new Classroom("room2", 100, List.of()));
+        var availableTimeslots = List.of(
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
+                new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)));
+        var solver = new Solver(availableClassRooms, availableTimeslots);
+        var teacher = new Teacher("Mr. Johnson",
+                List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)))));
+
+        // when: two courses of a teacher who only has one free timeslot
+        var result = solver.solve(List.of(
+                Course.newBuilder().id("English").teacher(teacher).subject("English")
+                        .studentGroup("1A", 10).nextCourseId(NextCourseId.none()).build(),
+                Course.newBuilder().id("French").teacher(teacher).subject("French")
+                        .studentGroup("2A", 10).nextCourseId(NextCourseId.none()).build()));
+
+        // then
+        assertThat(result).isInstanceOf(BacktrackResult.NoSolutionFound.class);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -487,8 +543,8 @@ public class SolverTest {
                                         .build())),
                 Arguments.of("correct classroom not available", List.of(
                         new Classroom("room1", 15,
-                                List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
-                                        new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0)))),
+                                List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
+                                        OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))))),
                         new Classroom("room2", 5, List.of())),
                         List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)),
                                 new Timeslot(DayOfWeek.MONDAY, LocalTime.of(11, 0))),

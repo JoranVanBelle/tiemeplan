@@ -1,4 +1,14 @@
 package io.joranvanbelle.tiemeplan.variables;
 
-public record Teacher(String value) {
+import java.util.List;
+
+public record Teacher(String value, List<OccupiedTimeslot> occupiedTimeslots) {
+
+    public Teacher {
+        occupiedTimeslots = occupiedTimeslots == null ? List.of() : List.copyOf(occupiedTimeslots);
+    }
+
+    public Teacher(String value) {
+        this(value, List.of());
+    }
 }

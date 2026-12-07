@@ -55,7 +55,7 @@ public class CourseViewModel {
     }
 
     public static CourseViewModel of(CourseDto dto) {
-        var viewModel = new CourseViewModel(dto.id(), dto.teacher().value(), dto.subject().value(), dto.nextCourseId());
+        var viewModel = new CourseViewModel(dto.id(), dto.teacher().name(), dto.subject().value(), dto.nextCourseId());
         dto.studentGroups().stream().map(StudentGroupViewModel::of).forEach(viewModel.studentGroups::add);
         return viewModel;
     }

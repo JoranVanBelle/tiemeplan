@@ -40,8 +40,7 @@ public class Solver {
                 .toList();
 
         return solve(0, totalCourses, ClassSchedule.empty()
-                .withTimeslots(timeslots)
-                .addUnavailability(occupiedClassRooms), cancellationToken);
+                .withTimeslots(timeslots), cancellationToken);
     }
 
     private BacktrackResult solve(int courseIdx, List<Course> totalCourses, ClassSchedule classSchedule,

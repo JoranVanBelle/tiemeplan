@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.model.ScenarioDto;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
+import io.joranvanbelle.tiemeplan.util.ApplicationLogger;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
 
 import java.io.File;
@@ -24,6 +25,9 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 public class ScenarioManagerView implements ViewProvider {
+
+    private static final ApplicationLogger LOGGER = ApplicationLogger.getLogger(ScenarioManagerView.class);
+
     private final ScenarioViewModel viewModel;
     private final ScenarioPersistenceService persistenceService;
     private final List<Button> actionButtons = new ArrayList<>();
@@ -121,7 +125,10 @@ public class ScenarioManagerView implements ViewProvider {
                 : persistenceService.readYaml(file), dto -> {
                     viewModel.loadFrom(dto);
                     Dialogs.info(owner(), "Import successful", "Scenario loaded from " + file.getName());
-                }, error -> Dialogs.error(owner(), "Import failed", Dialogs.messageOf(error)));
+                }, error -> {
+                    LOGGER.error("Import failed", error);
+                    Dialogs.error(owner(), "Import failed", Dialogs.messageOf(error));
+                });
     }
 
     private <T> void runTask(

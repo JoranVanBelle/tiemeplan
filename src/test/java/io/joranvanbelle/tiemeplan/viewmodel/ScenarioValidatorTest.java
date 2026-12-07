@@ -106,7 +106,7 @@ class ScenarioValidatorTest {
         // given
         var scenario = validScenario();
         scenario.classrooms().getFirst().occupiedTimeslots()
-                .add(new TimeslotViewModel(DayOfWeek.TUESDAY, LocalTime.of(10, 0)));
+                .add(OccupiedTimeslotViewModel.of(DayOfWeek.TUESDAY, LocalTime.of(10, 0)));
 
         // when
         List<String> actual = errorCodes(scenario);

@@ -12,9 +12,13 @@ import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import javafx.beans.Observable;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 
 public class ScenarioViewModel {
@@ -29,11 +33,16 @@ public class ScenarioViewModel {
     private final ObservableList<CourseViewModel> courses = FXCollections.observableArrayList(
             course -> new Observable[] { course.teacherProperty(), course.subjectProperty(), course.studentGroups() });
     private final ObservableList<String> teachers = FXCollections.observableArrayList();
+    private final Map<String, TeacherViewModel> teacherDetails = new HashMap<>();
     private final ObservableList<String> subjects = FXCollections.observableArrayList();
     private final ObservableList<StudentGroupViewModel> studentGroups = FXCollections.observableArrayList(
             group -> new Observable[] { group.nameProperty(), group.sizeProperty() });
 
     private int schemaVersion = ScenarioDto.CURRENT_SCHEMA_VERSION;
+
+    public ScenarioViewModel() {
+        teachers.addListener(this::syncTeacherDetails);
+    }
 
     public ObservableList<ClassroomViewModel> classrooms() {
         return classrooms;
@@ -60,6 +69,42 @@ public class ScenarioViewModel {
 
     public ObservableList<String> teachers() {
         return teachers;
+    }
+
+    public Optional<TeacherViewModel> teacher(String name) {
+        return Optional.ofNullable(name).map(teacherDetails::get);
+    }
+
+    private TeacherViewModel teacherDetailsOf(String name) {
+        return teacherDetails.computeIfAbsent(name, TeacherViewModel::new);
+    }
+
+    private void syncTeacherDetails(ListChangeListener.Change<? extends String> change) {
+        while (change.next()) {
+            if (change.wasReplaced() && change.getRemovedSize() == change.getAddedSize()) {
+                for (int i = 0; i < change.getAddedSize(); i++) {
+                    renameTeacher(change.getRemoved().get(i), change.getAddedSubList().get(i));
+                }
+                continue;
+            }
+            change.getRemoved().stream()
+                    .filter(name -> !teachers.contains(name))
+                    .forEach(teacherDetails::remove);
+            change.getAddedSubList().forEach(this::teacherDetailsOf);
+        }
+    }
+
+    private void renameTeacher(String oldName, String newName) {
+        if (oldName.equals(newName)) {
+            return;
+        }
+        var details = teachers.contains(oldName) ? null : teacherDetails.remove(oldName);
+        if (details != null && !teacherDetails.containsKey(newName)) {
+            details.setName(newName);
+            teacherDetails.put(newName, details);
+        } else {
+            teacherDetailsOf(newName);
+        }
     }
 
     public ObservableList<String> subjects() {
@@ -103,14 +148,16 @@ public class ScenarioViewModel {
                 courses.stream().map(c -> ScenarioMapper.toDto(c.toDomain())).toList(),
                 classrooms.stream().map(c -> ScenarioMapper.toDto(c.toDomain())).toList(),
                 timeslots.stream().map(t -> ScenarioMapper.toDto(t.toDomain())).toList(),
-                teachers.stream().map(t -> ScenarioMapper.toDto(new Teacher(t))).toList(),
+                teachers.stream().map(t -> teacherDetailsOf(t).toDto()).toList(),
                 subjects.stream().map(s -> ScenarioMapper.toDto(new Subject(s))).toList(),
                 studentGroups.stream().map(g -> ScenarioMapper.toDto(g.toDomain())).toList());
     }
 
     public void loadFrom(ScenarioDto dto) {
         schemaVersion = dto.schemaVersion();
-        teachers.setAll(dto.teachers().stream().map(TeacherDto::value).toList());
+        teachers.setAll(dto.teachers().stream().map(TeacherDto::name).toList());
+        teacherDetails.clear();
+        dto.teachers().forEach(teacher -> teacherDetails.put(teacher.name(), TeacherViewModel.of(teacher)));
         subjects.setAll(dto.subjects().stream().map(SubjectDto::value).toList());
         studentGroups.setAll(dto.studentGroups().stream().map(StudentGroupViewModel::of).toList());
         timeslots.setAll(dto.timeslots().stream().map(TimeslotViewModel::of).toList());
@@ -119,7 +166,18 @@ public class ScenarioViewModel {
     }
 
     public List<Course> toDomainCourses() {
-        return courses.stream().map(CourseViewModel::toDomain).toList();
+        return courses.stream()
+                .map(CourseViewModel::toDomain)
+                .map(this::withTeacherDetails)
+                .toList();
+    }
+
+    private Course withTeacherDetails(Course course) {
+        return teacher(course.teacher().value())
+                .map(TeacherViewModel::toDomain)
+                .map(teacher -> new Course(course.id(), teacher, course.subject(), course.studentGroups(),
+                        course.nextCourseId()))
+                .orElse(course);
     }
 
     public List<Classroom> toDomainClassrooms() {
@@ -131,7 +189,7 @@ public class ScenarioViewModel {
     }
 
     public List<Teacher> toDomainTeachers() {
-        return teachers.stream().map(Teacher::new).toList();
+        return teachers.stream().map(t -> teacherDetailsOf(t).toDomain()).toList();
     }
 
     public List<Subject> toDomainSubjects() {

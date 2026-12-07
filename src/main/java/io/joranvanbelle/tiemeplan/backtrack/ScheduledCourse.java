@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.backtrack;
 
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
 import java.time.DayOfWeek;
@@ -28,7 +29,7 @@ public record ScheduledCourse(Classroom classroom, Timeslot timeslot, Course cou
             return this;
         }
 
-        public Builder classroom(String name, int capacity, List<Timeslot> occupiedTimeslots) {
+        public Builder classroom(String name, int capacity, List<OccupiedTimeslot> occupiedTimeslots) {
             this.classroom = new Classroom(name, capacity, occupiedTimeslots);
             return this;
         }
