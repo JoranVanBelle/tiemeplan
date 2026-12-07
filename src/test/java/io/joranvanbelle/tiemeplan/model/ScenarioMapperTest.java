@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.model;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.NextCourseId;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
@@ -22,7 +23,7 @@ class ScenarioMapperTest {
     @Test
     void roundTripsDomainToDtoKeepingOrder() {
         var timeslot = new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0));
-        var classroom = new Classroom("room1", 30, List.of(timeslot));
+        var classroom = new Classroom("room1", 30, List.of(OccupiedTimeslot.of(timeslot)));
         var group = new StudentGroup("1A", 10);
         var course = new Course(UUID.randomUUID().toString(), new Teacher("Ms. Smith"), new Subject("Math"),
                 List.of(group), NextCourseId.none());

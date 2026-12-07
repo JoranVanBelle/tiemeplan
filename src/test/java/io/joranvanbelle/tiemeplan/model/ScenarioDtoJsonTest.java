@@ -19,20 +19,20 @@ class ScenarioDtoJsonTest {
     void serializesWithFriendlyJsonPropertyNames() {
         var id = UUID.randomUUID().toString();
         var dto = new ScenarioDto(ScenarioDto.CURRENT_SCHEMA_VERSION,
-                List.of(new CourseDto(id, new TeacherDto("Ms. Smith"), new SubjectDto("Math"),
+                List.of(new CourseDto(id, new TeacherDto("Ms. Smith", List.of()), new SubjectDto("Math"),
                         List.of(new StudentGroupDto("1A", 10)), null)),
                 List.of(new ClassroomDto("room1", 30,
-                        List.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0))))),
+                        List.of(OccupiedTimeslotDto.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0)))))),
                 List.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
-                List.of(new TeacherDto("Ms. Smith")),
+                List.of(new TeacherDto("Ms. Smith", List.of())),
                 List.of(new SubjectDto("Math")),
                 List.of(new StudentGroupDto("1A", 10)));
 
-        var json = mapper.writeValueAsString(dto);
+        var json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(dto);
 
         assertThat(json).isEqualToIgnoringWhitespace("""
                 {
-                    "schemaVersion" : 2,
+                  "schemaVersion" : 2,
                   "appVersion" : null,
                   "courses" : [ {
                     "id" : "%s",
@@ -53,7 +53,8 @@ class ScenarioDtoJsonTest {
                     "capacity" : 30,
                     "occupiedTimeslots" : [ {
                       "dayOfWeek" : "MONDAY",
-                      "startTime" : "10:00:00"
+                      "startTime" : "10:00:00",
+                      "penalty" : 10
                     } ]
                   } ],
                   "timeslots" : [ {
@@ -77,16 +78,16 @@ class ScenarioDtoJsonTest {
     @Test
     void supportV1Schema() {
         var dto = new ScenarioDto(1,
-                List.of(new CourseDto(new TeacherDto("Ms. Smith"), new SubjectDto("Math"),
+                List.of(new CourseDto(new TeacherDto("Ms. Smith", List.of()), new SubjectDto("Math"),
                         List.of(new StudentGroupDto("1A", 10)))),
                 List.of(new ClassroomDto("room1", 30,
-                        List.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0))))),
+                        List.of(OccupiedTimeslotDto.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0)))))),
                 List.of(new TimeslotDto(DayOfWeek.MONDAY, LocalTime.of(10, 0))),
-                List.of(new TeacherDto("Ms. Smith")),
+                List.of(new TeacherDto("Ms. Smith", List.of())),
                 List.of(new SubjectDto("Math")),
                 List.of(new StudentGroupDto("1A", 10)));
 
-        var json = mapper.writeValueAsString(dto);
+        var json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(dto);
 
         assertThat(json).isEqualToIgnoringWhitespace("""
                 {
@@ -111,7 +112,8 @@ class ScenarioDtoJsonTest {
                     "capacity" : 30,
                     "occupiedTimeslots" : [ {
                       "dayOfWeek" : "MONDAY",
-                      "startTime" : "10:00:00"
+                      "startTime" : "10:00:00",
+                      "penalty" : 10
                     } ]
                   } ],
                   "timeslots" : [ {

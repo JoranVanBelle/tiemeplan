@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.model;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.NextCourseId;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
@@ -17,12 +18,16 @@ public final class ScenarioMapper {
 
     public static Classroom toDomain(ClassroomDto dto) {
         return new Classroom(dto.name(), dto.capacity(),
-                dto.occupiedTimeslots().stream().map(ScenarioMapper::toDomain).toList());
+                dto.occupiedTimeslots().stream()
+                        .map(ScenarioMapper::toDomain)
+                        .toList());
     }
 
     public static ClassroomDto toDto(Classroom classroom) {
         return new ClassroomDto(classroom.name(), classroom.capacity(),
-                classroom.occupiedTimeslots().stream().map(ScenarioMapper::toDto).toList());
+                classroom.occupiedTimeslots().stream()
+                        .map(ScenarioMapper::toDto)
+                        .toList());
     }
 
     public static Course toDomain(CourseDto dto) {
@@ -45,12 +50,24 @@ public final class ScenarioMapper {
         return new TimeslotDto(timeslot.dayOfWeek(), timeslot.startTime());
     }
 
+    public static OccupiedTimeslot toDomain(OccupiedTimeslotDto dto) {
+        return new OccupiedTimeslot(toDomain(dto.timeslot()), dto.penalty());
+    }
+
+    public static OccupiedTimeslotDto toDto(OccupiedTimeslot occupiedTimeslot) {
+        return new OccupiedTimeslotDto(toDto(occupiedTimeslot.timeslot()), occupiedTimeslot.penalty());
+    }
+
     public static Teacher toDomain(TeacherDto dto) {
-        return new Teacher(dto.value());
+        return new Teacher(dto.name(), dto.occupiedTimeslots().stream()
+                .map(ScenarioMapper::toDomain)
+                .toList());
     }
 
     public static TeacherDto toDto(Teacher teacher) {
-        return new TeacherDto(teacher.value());
+        return new TeacherDto(teacher.value(), teacher.occupiedTimeslots().stream()
+                .map(ScenarioMapper::toDto)
+                .toList());
     }
 
     public static Subject toDomain(SubjectDto dto) {

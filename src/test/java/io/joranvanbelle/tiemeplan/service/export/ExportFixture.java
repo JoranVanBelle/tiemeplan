@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.backtrack.ClassSchedule;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.NextCourseId;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
@@ -23,7 +24,7 @@ public final class ExportFixture {
     public static final StudentGroup GROUP_A = new StudentGroup("Group A", 20);
     public static final StudentGroup GROUP_B = new StudentGroup("Group B", 25);
     public static final Classroom ROOM_101 = new Classroom("Room 101", 30,
-            List.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0))));
+            List.of(OccupiedTimeslot.of(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)))));
     public static final Classroom ROOM_102 = new Classroom("Room 102", 25, List.of());
 
     public static final Timeslot MON_09 = new Timeslot(DayOfWeek.MONDAY, LocalTime.of(9, 0));
@@ -55,7 +56,6 @@ public final class ExportFixture {
 
     public static ClassSchedule schedule() {
         return ClassSchedule.empty()
-                .addUnavailability(List.of(ROOM_101, ROOM_102))
                 .assign(ROOM_101, MON_09,
                         new Course(UUID.randomUUID().toString(), JANE, MATHEMATICS, List.of(GROUP_A, GROUP_B),
                                 NextCourseId.none()))

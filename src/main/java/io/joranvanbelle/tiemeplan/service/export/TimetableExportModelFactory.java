@@ -276,7 +276,8 @@ public final class TimetableExportModelFactory {
                 if (!entries.isEmpty()) {
                     cell = TimetableCell.course(entries);
                     scheduled += entries.size();
-                } else if (classroom.occupiedTimeslots().contains(timeslot)) {
+                } else if (classroom.occupiedTimeslots().stream()
+                        .anyMatch(occupied -> occupied.timeslot().equals(timeslot))) {
                     cell = TimetableCell.blocked();
                     blocked++;
                 } else {

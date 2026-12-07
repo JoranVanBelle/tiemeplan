@@ -15,17 +15,9 @@ public class ScenarioPersistenceService {
     private final JsonMapper jsonMapper = new JsonMapper();
     private final ObjectMapper yamlMapper = new YAMLMapper();
 
-    public void saveJson(ScenarioViewModel viewModel, File file) throws IOException {
-        saveJson(viewModel.toDto(), file);
-    }
-
     public void saveJson(ScenarioDto dto, File file) throws IOException {
         String json = jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(dto);
         Files.writeString(file.toPath(), json);
-    }
-
-    public void saveYaml(ScenarioViewModel viewModel, File file) throws IOException {
-        saveYaml(viewModel.toDto(), file);
     }
 
     public void saveYaml(ScenarioDto dto, File file) throws IOException {
@@ -42,10 +34,6 @@ public class ScenarioPersistenceService {
         ScenarioDto dto = jsonMapper.readValue(json, ScenarioDto.class);
         validateSchema(dto);
         return dto;
-    }
-
-    public void loadYaml(ScenarioViewModel viewModel, File file) throws IOException {
-        viewModel.loadFrom(readYaml(file));
     }
 
     public ScenarioDto readYaml(File file) throws IOException {

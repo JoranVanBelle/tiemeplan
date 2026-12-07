@@ -3,7 +3,6 @@ package io.joranvanbelle.tiemeplan.backtrack;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
-import io.joranvanbelle.tiemeplan.variables.Teacher;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
 import java.util.ArrayList;
@@ -22,7 +21,7 @@ public class ClassSchedule {
     private final List<Timeslot> timeslots;
 
     private final Map<Classroom, List<Timeslot>> assignedClassRooms;
-    private final Map<Teacher, List<Timeslot>> assignedTeachers;
+    private final Map<String, List<Timeslot>> assignedTeachers;
     private final Map<StudentGroup, List<Timeslot>> assignedStudentGroups;
 
     private ClassSchedule() {
@@ -37,14 +36,6 @@ public class ClassSchedule {
 
     public static ClassSchedule empty() {
         return new ClassSchedule();
-    }
-
-    public ClassSchedule addUnavailability(List<Classroom> classrooms) {
-        classrooms.forEach(unavailableClassroom -> this.assignedClassRooms
-                .computeIfAbsent(unavailableClassroom, _ -> new ArrayList<>())
-                .addAll(unavailableClassroom.occupiedTimeslots()));
-
-        return this;
     }
 
     public ClassSchedule withTimeslots(List<Timeslot> timeslots) {
@@ -98,11 +89,14 @@ public class ClassSchedule {
     }
 
     private boolean isRoomOccupied(Classroom classroom, Timeslot timeslot) {
-        return this.assignedClassRooms.getOrDefault(classroom, Collections.emptyList()).contains(timeslot);
+        return classroom.occupiedTimeslots().stream().anyMatch(t -> t.timeslot().equals(timeslot)) ||
+                this.assignedClassRooms.getOrDefault(classroom, Collections.emptyList()).contains(timeslot);
     }
 
     private boolean isTeacherOccupied(Timeslot timeslot, Course course) {
-        return this.assignedTeachers.getOrDefault(course.teacher(), Collections.emptyList()).contains(timeslot);
+        return course.teacher().occupiedTimeslots().stream().anyMatch(t -> t.timeslot().equals(timeslot)) ||
+                this.assignedTeachers.getOrDefault(course.teacher().value(), Collections.emptyList())
+                        .contains(timeslot);
     }
 
     private boolean isStudentGroupOccupied(Timeslot timeslot, Course course) {
@@ -120,7 +114,7 @@ public class ClassSchedule {
                 .computeIfAbsent(nextCourseId, _ -> new ArrayList<>()).add(scheduledCourse));
 
         this.assignedClassRooms.computeIfAbsent(classroom, _ -> new ArrayList<>()).add(timeslot);
-        this.assignedTeachers.computeIfAbsent(course.teacher(), _ -> new ArrayList<>()).add(timeslot);
+        this.assignedTeachers.computeIfAbsent(course.teacher().value(), _ -> new ArrayList<>()).add(timeslot);
         course.studentGroups().forEach(studentGroup -> this.assignedStudentGroups
                 .computeIfAbsent(studentGroup, _ -> new ArrayList<>()).add(timeslot));
 
@@ -140,7 +134,7 @@ public class ClassSchedule {
         });
 
         this.assignedClassRooms.get(classroom).remove(timeslot);
-        this.assignedTeachers.get(course.teacher()).remove(timeslot);
+        this.assignedTeachers.get(course.teacher().value()).remove(timeslot);
         course.studentGroups().forEach(studentGroup -> this.assignedStudentGroups.get(studentGroup).remove(timeslot));
 
         return this;

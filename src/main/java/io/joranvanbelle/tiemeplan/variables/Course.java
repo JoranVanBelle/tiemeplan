@@ -43,6 +43,11 @@ public record Course(
             return this;
         }
 
+        public Builder teacher(String teacher, List<OccupiedTimeslot> occupiedTimeslots) {
+            this.teacher = new Teacher(teacher, occupiedTimeslots);
+            return this;
+        }
+
         public Builder teacher(Teacher teacher) {
             this.teacher = teacher;
             return this;

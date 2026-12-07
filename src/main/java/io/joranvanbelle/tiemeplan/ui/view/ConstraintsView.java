@@ -11,8 +11,10 @@ import io.joranvanbelle.tiemeplan.ui.navigation.Screen;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.viewmodel.ClassroomViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.CourseViewModel;
+import io.joranvanbelle.tiemeplan.viewmodel.OccupiedTimeslotViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioValidator;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
+import io.joranvanbelle.tiemeplan.viewmodel.TeacherViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.TimeslotViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.ValidationArea;
 import io.joranvanbelle.tiemeplan.viewmodel.ValidationIssue;
@@ -40,6 +42,8 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -101,6 +105,7 @@ public class ConstraintsView implements ViewProvider {
         VBox coursesCard = createCourseFollowUpCard();
         VBox timeslotsCard = createCard("Timeslots", "Available time slots");
         VBox blockedCard = createBlockedClassroomsCard();
+        VBox blockedTeachersCard = createBlockedTeachersCard();
 
         Button solveButton = new Button("Solve");
         this.solveButton = solveButton;
@@ -120,7 +125,8 @@ public class ConstraintsView implements ViewProvider {
         actions.getChildren().addAll(solveButton, setupBtn, coursesBtn);
 
         VBox content = new VBox(16);
-        content.getChildren().addAll(resourcesCard, coursesCard, timeslotsCard, blockedCard, validationBanner, actions);
+        content.getChildren().addAll(resourcesCard, coursesCard, timeslotsCard, blockedCard, blockedTeachersCard,
+                validationBanner, actions);
 
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
@@ -401,23 +407,18 @@ public class ConstraintsView implements ViewProvider {
             if (room == null || slot == null) {
                 return;
             }
-            boolean exists = room.occupiedTimeslots().stream()
-                    .anyMatch(ts -> ts.getDayOfWeek() == slot.getDayOfWeek()
-                            && ts.getStartTime().equals(slot.getStartTime()));
-            if (!exists) {
-                room.occupiedTimeslots().add(new TimeslotViewModel(slot.getDayOfWeek(), slot.getStartTime()));
-            }
+            room.block(slot.getDayOfWeek(), slot.getStartTime());
         });
 
         HBox form = new HBox(10);
         form.setAlignment(Pos.CENTER_LEFT);
         form.getChildren().addAll(roomCombo, slotCombo, addBlock);
 
-        ListView<TimeslotViewModel> blockedList = new ListView<>();
+        ListView<OccupiedTimeslotViewModel> blockedList = new ListView<>();
         blockedList.setPrefHeight(120);
         blockedList.setCellFactory(_ -> new ListCell<>() {
             @Override
-            protected void updateItem(TimeslotViewModel item, boolean empty) {
+            protected void updateItem(OccupiedTimeslotViewModel item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
@@ -438,7 +439,7 @@ public class ConstraintsView implements ViewProvider {
         removeBlock.getStyleClass().add("ghost-button");
         removeBlock.setOnAction(e -> {
             ClassroomViewModel room = roomCombo.getValue();
-            TimeslotViewModel selected = blockedList.getSelectionModel().getSelectedItem();
+            OccupiedTimeslotViewModel selected = blockedList.getSelectionModel().getSelectedItem();
             if (room == null || selected == null) {
                 return;
             }
@@ -447,6 +448,131 @@ public class ConstraintsView implements ViewProvider {
 
         card.getChildren().addAll(title, subtitle, form, new InfoLabel("Blocked for selected classroom"), blockedList,
                 removeBlock);
+        return card;
+    }
+
+    private VBox createBlockedTeachersCard() {
+        VBox card = new VBox(12);
+        card.getStyleClass().add("card");
+        Label title = new Label("Unavailable Teachers");
+        title.getStyleClass().add("card-title");
+        Label subtitle = new Label("Mark specific timeslots as unavailable for a teacher.");
+        subtitle.getStyleClass().add("card-subtitle");
+
+        ComboBox<String> teacherCombo = new ComboBox<>(scenarioViewModel.teachers());
+        teacherCombo.setPromptText("Select teacher");
+        teacherCombo.setPrefWidth(220);
+
+        ComboBox<TimeslotViewModel> slotCombo = new ComboBox<>();
+        slotCombo.setItems(scenarioViewModel.timeslots());
+        slotCombo.setPromptText("Select timeslot");
+        slotCombo.setPrefWidth(220);
+        slotCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(TimeslotViewModel object) {
+                return object == null ? "" : object.getDayOfWeek() + " " + object.getStartTime();
+            }
+
+            @Override
+            public TimeslotViewModel fromString(String string) {
+                return null;
+            }
+        });
+
+        Spinner<Integer> importance = new Spinner<>();
+        importance.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 10, 10));
+        importance.setEditable(true);
+        importance.setPrefWidth(85);
+        importance.setAccessibleText("Importance of teacher unavailability, from 0 to 10");
+        Label importanceLabel = new Label("Importance (0–10)");
+
+        Button addBlock = new Button("Block Timeslot");
+        addBlock.getStyleClass().add("secondary-button");
+        addBlock.disableProperty().bind(teacherCombo.valueProperty().isNull().or(slotCombo.valueProperty().isNull()));
+        addBlock.setOnAction(e -> {
+            TimeslotViewModel slot = slotCombo.getValue();
+            if (slot == null) {
+                return;
+            }
+            scenarioViewModel.teacher(teacherCombo.getValue())
+                    .ifPresent(
+                            teacher -> teacher.block(slot.getDayOfWeek(), slot.getStartTime(), importance.getValue()));
+        });
+
+        HBox form = new HBox(10);
+        form.setAlignment(Pos.CENTER_LEFT);
+        form.getChildren().addAll(teacherCombo, slotCombo, importanceLabel, importance, addBlock);
+
+        ListView<OccupiedTimeslotViewModel> blockedList = new ListView<>();
+        blockedList.setPrefHeight(120);
+        blockedList.setPlaceholder(new Label("No unavailable timeslots for the selected teacher."));
+        blockedList.setCellFactory(_ -> new ListCell<>() {
+            private OccupiedTimeslotViewModel boundItem;
+            private javafx.beans.property.ObjectProperty<Integer> boundPenalty;
+            private final Label timeslot = new Label();
+            private final Spinner<Integer> itemImportance = new Spinner<>();
+            private final HBox row = new HBox(12, timeslot, new Label("Importance"), itemImportance);
+
+            {
+                row.setAlignment(Pos.CENTER_LEFT);
+                itemImportance.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 10, 10));
+                itemImportance.setEditable(true);
+                itemImportance.setPrefWidth(85);
+                itemImportance.setAccessibleText("Importance of teacher unavailability, from 0 to 10");
+            }
+
+            @Override
+            protected void updateItem(OccupiedTimeslotViewModel item, boolean empty) {
+                super.updateItem(item, empty);
+                if (boundItem != null) {
+                    itemImportance.getValueFactory().valueProperty().unbindBidirectional(boundPenalty);
+                    boundItem = null;
+                    boundPenalty = null;
+                }
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(null);
+                    timeslot.setText(item.getDayOfWeek() + " " + item.getStartTime());
+                    itemImportance.getValueFactory().setValue(item.getPenalty());
+                    boundPenalty = item.penaltyProperty().asObject();
+                    itemImportance.getValueFactory().valueProperty().bindBidirectional(boundPenalty);
+                    boundItem = item;
+                    setGraphic(row);
+                }
+            }
+        });
+
+        Runnable showSelectedTeacher = () -> blockedList.setItems(scenarioViewModel.teacher(teacherCombo.getValue())
+                .map(TeacherViewModel::occupiedTimeslots)
+                .orElse(null));
+        teacherCombo.valueProperty().addListener((_, _, _) -> showSelectedTeacher.run());
+        javafx.beans.InvalidationListener teachersChanged = _ -> {
+            if (teacherCombo.getValue() != null && !scenarioViewModel.teachers().contains(teacherCombo.getValue())) {
+                teacherCombo.setValue(null);
+            }
+            showSelectedTeacher.run();
+        };
+        // the card holds the listener strongly; the scenario only weakly, so discarded
+        // views can be collected
+        card.getProperties().put("teachersListener", teachersChanged);
+        scenarioViewModel.teachers().addListener(new javafx.beans.WeakInvalidationListener(teachersChanged));
+        showSelectedTeacher.run();
+
+        Button removeBlock = new Button("Remove Selected");
+        removeBlock.getStyleClass().add("ghost-button");
+        removeBlock.disableProperty().bind(blockedList.getSelectionModel().selectedItemProperty().isNull());
+        removeBlock.setOnAction(e -> {
+            OccupiedTimeslotViewModel selected = blockedList.getSelectionModel().getSelectedItem();
+            if (selected != null && blockedList.getItems() != null) {
+                blockedList.getItems().remove(selected);
+            }
+        });
+
+        card.getChildren().addAll(title, subtitle, form,
+                new InfoLabel("10 marks a high priority and 0 a low priority. The score is saved with the scenario."),
+                blockedList, removeBlock);
         return card;
     }
 

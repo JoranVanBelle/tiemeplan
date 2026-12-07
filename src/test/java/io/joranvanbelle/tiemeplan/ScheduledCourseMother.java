@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.backtrack.ScheduledCourse;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.NextCourseId;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
 import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Subject;
 import io.joranvanbelle.tiemeplan.variables.Teacher;
@@ -25,7 +26,7 @@ public class ScheduledCourseMother {
         private String courseId = "a42a1cd7-1dcf-49aa-842d-c8527aa1f310";
         private String classroom = "room1";
         private int classroomCapacity = 10;
-        private List<Timeslot> occupiedTimeslots = new ArrayList<>();
+        private List<OccupiedTimeslot> occupiedTimeslots = new ArrayList<>();
         private DayOfWeek dayOfWeek = DayOfWeek.MONDAY;
         private LocalTime startTime = LocalTime.of(10, 0);
         private String teacher = "Mr. Johnson";
@@ -47,7 +48,7 @@ public class ScheduledCourseMother {
             return this;
         }
 
-        public Builder classRoomOccupied(List<Timeslot> occupiedTimeslots) {
+        public Builder classRoomOccupied(List<OccupiedTimeslot> occupiedTimeslots) {
             this.occupiedTimeslots = occupiedTimeslots;
             return this;
         }
@@ -77,7 +78,7 @@ public class ScheduledCourseMother {
             return this;
         }
 
-        public ScheduledCourse build() throws IllegalAccessException {
+        public ScheduledCourse build() {
             return new ScheduledCourse(
                     new Classroom(classroom, classroomCapacity, occupiedTimeslots),
                     new Timeslot(dayOfWeek, startTime),

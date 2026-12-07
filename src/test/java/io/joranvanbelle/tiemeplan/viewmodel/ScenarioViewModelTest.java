@@ -1,6 +1,8 @@
 package io.joranvanbelle.tiemeplan.viewmodel;
 
 import io.joranvanbelle.tiemeplan.model.ScenarioDto;
+import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
+import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -54,7 +56,7 @@ class ScenarioViewModelTest {
         var changes = new java.util.concurrent.atomic.AtomicInteger();
         scenario.classrooms().addListener((javafx.beans.InvalidationListener) _ -> changes.incrementAndGet());
 
-        classroom.occupiedTimeslots().add(new TimeslotViewModel(DayOfWeek.TUESDAY, LocalTime.of(10, 0)));
+        classroom.block(DayOfWeek.TUESDAY, LocalTime.of(10, 0));
 
         assertThat(changes.get()).isGreaterThan(0);
     }
@@ -85,6 +87,70 @@ class ScenarioViewModelTest {
 
         assertThat(courseSubjects(reloaded)).containsExactly("A", "B", "C");
         assertThat(reloaded.toDto()).isEqualTo(dto);
+    }
+
+    @Test
+    void teacherUnavailabilitySurvivesDtoRoundTrip() {
+        var scenario = new ScenarioViewModel();
+        scenario.teachers().addAll("Ms. Smith", "Mr. Jones");
+        scenario.teacher("Ms. Smith").orElseThrow().block(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+
+        var reloaded = new ScenarioViewModel();
+        reloaded.loadFrom(scenario.toDto());
+
+        assertThat(reloaded.teacher("Ms. Smith").orElseThrow().isOccupied(DayOfWeek.MONDAY, LocalTime.of(10, 0)))
+                .isTrue();
+        assertThat(reloaded.teacher("Mr. Jones").orElseThrow().occupiedTimeslots()).isEmpty();
+        assertThat(reloaded.toDto()).isEqualTo(scenario.toDto());
+    }
+
+    @Test
+    void blockingTheSameTimeslotTwiceIsIgnored() {
+        var teacher = new TeacherViewModel("Ms. Smith");
+
+        assertThat(teacher.block(DayOfWeek.MONDAY, LocalTime.of(10, 0))).isTrue();
+        assertThat(teacher.block(DayOfWeek.MONDAY, LocalTime.of(10, 0))).isFalse();
+        assertThat(teacher.occupiedTimeslots()).hasSize(1);
+    }
+
+    @Test
+    void renamingTeacherKeepsUnavailability() {
+        var scenario = new ScenarioViewModel();
+        scenario.teachers().add("Ms. Smith");
+        scenario.teacher("Ms. Smith").orElseThrow().block(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+
+        scenario.teachers().set(0, "Mrs. Smith");
+
+        assertThat(scenario.teacher("Ms. Smith")).isEmpty();
+        var renamed = scenario.teacher("Mrs. Smith").orElseThrow();
+        assertThat(renamed.getName()).isEqualTo("Mrs. Smith");
+        assertThat(renamed.isOccupied(DayOfWeek.MONDAY, LocalTime.of(10, 0))).isTrue();
+    }
+
+    @Test
+    void removingTeacherDropsUnavailability() {
+        var scenario = new ScenarioViewModel();
+        scenario.teachers().add("Ms. Smith");
+        scenario.teacher("Ms. Smith").orElseThrow().block(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+
+        scenario.teachers().remove("Ms. Smith");
+        scenario.teachers().add("Ms. Smith");
+
+        assertThat(scenario.teacher("Ms. Smith").orElseThrow().occupiedTimeslots()).isEmpty();
+    }
+
+    @Test
+    void domainCoursesCarryTeacherUnavailability() {
+        var scenario = scenarioWithCourses("Math");
+        scenario.teachers().add("Ms. Smith");
+        scenario.teacher("Ms. Smith").orElseThrow().block(DayOfWeek.MONDAY, LocalTime.of(10, 0));
+
+        var teacher = scenario.toDomainCourses().getFirst().teacher();
+
+        assertThat(teacher.value()).isEqualTo("Ms. Smith");
+        assertThat(teacher.occupiedTimeslots())
+                .extracting(OccupiedTimeslot::timeslot)
+                .containsExactly(new Timeslot(DayOfWeek.MONDAY, LocalTime.of(10, 0)));
     }
 
     private ScenarioViewModel scenarioWithCourses(String... subjects) {
