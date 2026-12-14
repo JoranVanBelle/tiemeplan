@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.service;
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
 import io.joranvanbelle.tiemeplan.backtrack.Solver;
 import io.joranvanbelle.tiemeplan.util.CancellationToken;
+import io.joranvanbelle.tiemeplan.variables.Blockable;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
 import io.joranvanbelle.tiemeplan.variables.Course;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
@@ -49,7 +50,7 @@ public class SolverService extends Service<BacktrackResult> {
 
     @Override
     protected Task<BacktrackResult> createTask() {
-        var solverClassrooms = classrooms == null ? List.<Classroom>of() : List.copyOf(classrooms);
+        var solverClassrooms = classrooms == null ? List.<Classroom>of() : orderBySize(classrooms);
         var solverTimeslots = timeslots == null ? List.<Timeslot>of() : prepareTimeslots(timeslots);
 
         var solverCourses = courses == null ? List.<Course>of() : prepareCourses(courses);
@@ -97,5 +98,11 @@ public class SolverService extends Service<BacktrackResult> {
         sortedCourses.addAll(courses);
 
         return List.copyOf(sortedCourses);
+    }
+
+    private <T extends Blockable> List<T> orderBySize(List<T> list) {
+        return list.stream()
+                .sorted(Comparator.comparingInt((Blockable b) -> b.occupiedTimeslots().size()).reversed())
+                .toList();
     }
 }

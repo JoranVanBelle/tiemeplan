@@ -35,10 +35,6 @@ public class Solver {
 
     public BacktrackResult solve(List<Course> totalCourses, CancellationToken cancellationToken) {
 
-        var occupiedClassRooms = classRooms.stream()
-                .filter(c -> !c.occupiedTimeslots().isEmpty())
-                .toList();
-
         return solve(0, totalCourses, ClassSchedule.empty()
                 .withTimeslots(timeslots), cancellationToken);
     }
