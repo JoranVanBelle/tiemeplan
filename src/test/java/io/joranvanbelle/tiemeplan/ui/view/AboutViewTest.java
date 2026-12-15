@@ -1,5 +1,6 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.util.AppInfo;
 
 import java.util.ArrayList;
@@ -41,8 +42,8 @@ class AboutViewTest {
     @Test
     void showsVersionPillAndRuntimeDetails() throws Exception {
         runOnFxThread(() -> {
-            AboutView view = new AboutView(url -> {
-            });
+            AboutView view = new AboutView(_ -> {
+            }, new LanguageService());
             Node root = view.getView();
 
             Label versionPill = findBy(root, node -> node.getStyleClass().contains("version-pill"));
@@ -61,8 +62,8 @@ class AboutViewTest {
     @Test
     void doesNotContainThemeControls() throws Exception {
         runOnFxThread(() -> {
-            AboutView view = new AboutView(url -> {
-            });
+            AboutView view = new AboutView(_ -> {
+            }, new LanguageService());
             Node root = view.getView();
 
             assertThat(allNodes(root)).noneMatch(node -> node instanceof ToggleButton);
@@ -74,7 +75,7 @@ class AboutViewTest {
     void reportIssueLinkOpensConfiguredUrl() throws Exception {
         runOnFxThread(() -> {
             List<String> opened = new ArrayList<>();
-            AboutView view = new AboutView(opened::add);
+            AboutView view = new AboutView(opened::add, new LanguageService());
             Node root = view.getView();
 
             Hyperlink reportIssue = findBy(root, node -> node instanceof Hyperlink h
@@ -87,8 +88,8 @@ class AboutViewTest {
     @Test
     void copyDiagnosticsButtonIsAvailable() throws Exception {
         runOnFxThread(() -> {
-            AboutView view = new AboutView(url -> {
-            });
+            AboutView view = new AboutView(_ -> {
+            }, new LanguageService());
             Node root = view.getView();
 
             Button copyDiagnostics = findBy(root, node -> node instanceof Button b

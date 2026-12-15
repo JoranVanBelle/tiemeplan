@@ -1,6 +1,7 @@
 package io.joranvanbelle.tiemeplan.viewmodel;
 
 import io.joranvanbelle.tiemeplan.CourseMother;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -13,9 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ScenarioValidatorTest {
 
+    ScenarioValidator scenarioValidator = new ScenarioValidator(new LanguageService());
+
     @Test
     void validScenarioHasNoIssues() {
-        assertThat(ScenarioValidator.validate(validScenario())).isEmpty();
+        assertThat(scenarioValidator.validate(validScenario())).isEmpty();
     }
 
     @Test
@@ -36,7 +39,7 @@ class ScenarioValidatorTest {
         ScenarioViewModel scenario = new ScenarioViewModel();
 
         // when
-        var issues = ScenarioValidator.validate(scenario);
+        var issues = scenarioValidator.validate(scenario);
 
         // then
         assertThat(issues).anyMatch(issue -> issue.code().equals("scenario.no-classrooms")
@@ -283,7 +286,7 @@ class ScenarioValidatorTest {
     }
 
     private List<String> codes(ScenarioViewModel scenario, ValidationSeverity severity) {
-        return ScenarioValidator.validate(scenario).stream()
+        return scenarioValidator.validate(scenario).stream()
                 .filter(issue -> issue.severity() == severity)
                 .map(ValidationIssue::code)
                 .toList();

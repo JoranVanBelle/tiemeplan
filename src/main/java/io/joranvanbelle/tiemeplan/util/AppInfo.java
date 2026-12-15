@@ -27,10 +27,6 @@ public final class AppInfo {
         return PROPS.getProperty("app.name", "Tiemeplan");
     }
 
-    public static String getDescription() {
-        return PROPS.getProperty("app.description", "Create time plans for schools using constraints");
-    }
-
     public static String getUrl() {
         return PROPS.getProperty("app.url", "");
     }

@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.viewmodel;
 
 import io.joranvanbelle.tiemeplan.model.OccupiedTimeslotDto;
 import io.joranvanbelle.tiemeplan.variables.OccupiedTimeslot;
+import io.joranvanbelle.tiemeplan.variables.Timeslot;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -74,6 +75,10 @@ public class OccupiedTimeslotViewModel {
 
     public OccupiedTimeslot toDomain() {
         return new OccupiedTimeslot(timeslot.get().toDomain(), penalty.get());
+    }
+
+    public Timeslot toTimeslot() {
+        return timeslot.get().toDomain();
     }
 
     public OccupiedTimeslotDto toDto() {

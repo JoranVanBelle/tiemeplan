@@ -1,6 +1,7 @@
 package io.joranvanbelle.tiemeplan.app;
 
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.service.SolverService;
 import io.joranvanbelle.tiemeplan.service.export.ExportService;
@@ -31,6 +32,7 @@ public class ScreenFactory {
     private final ScenarioPersistenceService persistenceService;
     private final Supplier<ExportTheme> exportThemeSupplier;
     private final Consumer<String> linkOpener;
+    private final LanguageService languageService;
 
     public ScreenFactory(
             NavigationService navigationService,
@@ -41,7 +43,8 @@ public class ScreenFactory {
             ExportService exportService,
             ScenarioPersistenceService persistenceService,
             Supplier<ExportTheme> exportThemeSupplier,
-            Consumer<String> linkOpener) {
+            Consumer<String> linkOpener,
+            LanguageService languageService) {
         this.navigationService = navigationService;
         this.scenarioViewModel = scenarioViewModel;
         this.resultSupplier = resultSupplier;
@@ -51,18 +54,19 @@ public class ScreenFactory {
         this.persistenceService = persistenceService;
         this.exportThemeSupplier = exportThemeSupplier;
         this.linkOpener = linkOpener;
+        this.languageService = languageService;
     }
 
     public Map<Screen, ViewProvider> createProviders() {
         Map<Screen, ViewProvider> providers = new EnumMap<>(Screen.class);
-        providers.put(Screen.SETUP, new SetupView(scenarioViewModel));
-        providers.put(Screen.COURSES, new CoursesView(scenarioViewModel));
+        providers.put(Screen.SETUP, new SetupView(scenarioViewModel, languageService));
+        providers.put(Screen.COURSES, new CoursesView(scenarioViewModel, languageService));
         providers.put(Screen.CONSTRAINTS, new ConstraintsView(scenarioViewModel, navigationService, solverService,
-                resultConsumer));
+                resultConsumer, languageService));
         providers.put(Screen.TIMETABLE, new TimetableView(navigationService, scenarioViewModel, resultSupplier,
-                exportService, exportThemeSupplier));
-        providers.put(Screen.SCENARIO, new ScenarioManagerView(scenarioViewModel, persistenceService));
-        providers.put(Screen.ABOUT, new AboutView(linkOpener));
+                exportService, exportThemeSupplier, languageService));
+        providers.put(Screen.SCENARIO, new ScenarioManagerView(scenarioViewModel, persistenceService, languageService));
+        providers.put(Screen.ABOUT, new AboutView(linkOpener, languageService));
         return providers;
     }
 }

@@ -1,8 +1,10 @@
 package io.joranvanbelle.tiemeplan.app;
 
 import io.joranvanbelle.tiemeplan.service.AppState;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.service.ThemeService;
+import io.joranvanbelle.tiemeplan.service.converters.LanguageStringConverter;
 import io.joranvanbelle.tiemeplan.service.export.ExportService;
 import io.joranvanbelle.tiemeplan.service.export.ExportTheme;
 import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
@@ -14,10 +16,12 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -27,11 +31,14 @@ import javafx.stage.Stage;
 public class TiemeplanApp extends Application {
 
     private final ThemeService themeService = new ThemeService();
+    private final LanguageService languageService = new LanguageService();
     private NavigationService navigationService;
     private final ScenarioViewModel scenarioViewModel = AppState.getInstance().getScenarioViewModel();
 
     @Override
     public void start(Stage stage) {
+        languageService.initialize();
+
         BorderPane root = new BorderPane();
         root.getStyleClass().add("app-root");
 
@@ -43,7 +50,8 @@ public class TiemeplanApp extends Application {
                 AppState.getInstance().getSolverService(), new ExportService(), new ScenarioPersistenceService(),
                 () -> themeService.getCurrentTheme() == ThemeService.Theme.DARK ? ExportTheme.DARK
                         : ExportTheme.LIGHT,
-                getHostServices()::showDocument);
+                getHostServices()::showDocument,
+                languageService);
         screenFactory.createProviders().forEach(navigationService::register);
 
         root.setCenter(contentPane);
@@ -59,7 +67,8 @@ public class TiemeplanApp extends Application {
         ToggleGroup navigationGroup = new ToggleGroup();
         ToggleButton defaultButton = null;
         for (Screen screen : Screen.values()) {
-            ToggleButton button = new ToggleButton(screen.getTitle());
+            ToggleButton button = new ToggleButton();
+            button.textProperty().bind(languageService.text(screen.getTitle()));
             button.getStyleClass().add("nav-button");
             button.setToggleGroup(navigationGroup);
             button.setAccessibleText("Open " + screen.getTitle());
@@ -76,10 +85,26 @@ public class TiemeplanApp extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button themeToggle = new Button("Toggle Theme");
+        ComboBox<LanguageService.Language> languageSelector = new ComboBox<>();
+        languageSelector.getItems().setAll(LanguageService.Language.values());
+        languageSelector.setConverter(new LanguageStringConverter(languageSelector, languageService));
+        languageSelector.setValue(languageService.currentLanguage());
+        languageSelector.accessibleTextProperty().bind(languageService.text("navbar.language"));
+        var tooltip = new Tooltip();
+        tooltip.textProperty().bind(languageService.text("navbar.language"));
+        languageSelector.setTooltip(tooltip);
+        languageSelector.getStyleClass().add("language-selector");
+        languageSelector.valueProperty().addListener((_, _, language) -> {
+            if (language != null && language != languageService.currentLanguage()) {
+                languageService.apply(language);
+            }
+        });
+
+        Button themeToggle = new Button();
+        themeToggle.textProperty().bind(languageService.text("navbar.theme"));
         themeToggle.getStyleClass().addAll("nav-button", "theme-toggle");
 
-        toolBar.getItems().addAll(spacer, themeToggle);
+        toolBar.getItems().addAll(spacer, languageSelector, themeToggle);
         root.setTop(toolBar);
 
         Scene scene = new Scene(root, 1200, 800);

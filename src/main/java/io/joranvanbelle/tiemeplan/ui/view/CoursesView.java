@@ -1,5 +1,7 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
+import io.joranvanbelle.tiemeplan.service.LanguageService;
+import io.joranvanbelle.tiemeplan.service.converters.StudentGroupStringConverter;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.viewmodel.CourseViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
@@ -37,14 +39,15 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.util.StringConverter;
 
 public class CoursesView implements ViewProvider {
 
     private final ScenarioViewModel scenarioViewModel;
+    private final LanguageService languageService;
 
-    public CoursesView(ScenarioViewModel scenarioViewModel) {
+    public CoursesView(ScenarioViewModel scenarioViewModel, LanguageService languageService) {
         this.scenarioViewModel = scenarioViewModel;
+        this.languageService = languageService;
     }
 
     @Override
@@ -55,14 +58,19 @@ public class CoursesView implements ViewProvider {
 
         VBox header = new VBox(4);
         header.getStyleClass().add("screen-header");
-        Label titleLabel = new Label("Courses Editor");
+        Label titleLabel = new Label();
+        titleLabel.textProperty().bind(languageService.text("courses.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label("Reorder with arrows or drag-and-drop. Course order affects the solver.");
+        Label subtitleLabel = new Label();
+        subtitleLabel.textProperty().bind(languageService.text("courses.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
         root.setTop(header);
 
         TableView<CourseViewModel> table = new TableView<>(scenarioViewModel.courses());
+        var emptyLabel = new Label();
+        emptyLabel.textProperty().bind(languageService.text("courses.overview.empty"));
+        table.setPlaceholder(emptyLabel);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
 
@@ -72,13 +80,16 @@ public class CoursesView implements ViewProvider {
         orderCol.setCellValueFactory(
                 c -> new SimpleStringProperty(String.valueOf(table.getItems().indexOf(c.getValue()) + 1)));
 
-        TableColumn<CourseViewModel, String> teacherCol = new TableColumn<>("Teacher");
+        TableColumn<CourseViewModel, String> teacherCol = new TableColumn<>();
+        teacherCol.textProperty().bind(languageService.text("courses.overview.teacher.column"));
         teacherCol.setCellValueFactory(c -> c.getValue().teacherProperty());
 
-        TableColumn<CourseViewModel, String> subjectCol = new TableColumn<>("Subject");
+        TableColumn<CourseViewModel, String> subjectCol = new TableColumn<>();
+        subjectCol.textProperty().bind(languageService.text("courses.overview.subject.column"));
         subjectCol.setCellValueFactory(c -> c.getValue().subjectProperty());
 
-        TableColumn<CourseViewModel, String> groupsCol = new TableColumn<>("Student Groups");
+        TableColumn<CourseViewModel, String> groupsCol = new TableColumn<>();
+        groupsCol.textProperty().bind(languageService.text("courses.overview.student-groups.column"));
         groupsCol.setCellValueFactory(c -> Bindings.createStringBinding(
                 () -> {
                     StringBuilder sb = new StringBuilder();
@@ -91,13 +102,15 @@ public class CoursesView implements ViewProvider {
                 },
                 c.getValue().studentGroups()));
 
-        TableColumn<CourseViewModel, Number> countCol = new TableColumn<>("Participants");
+        TableColumn<CourseViewModel, Number> countCol = new TableColumn<>();
+        countCol.textProperty().bind(languageService.text("courses.overview.participants.column"));
         countCol.setCellValueFactory(c -> c.getValue().participantCountBinding());
 
-        TableColumn<CourseViewModel, Void> reorderCol = new TableColumn<>("Reorder");
+        TableColumn<CourseViewModel, Void> reorderCol = new TableColumn<>();
+        reorderCol.textProperty().bind(languageService.text("courses.overview.reorder.column"));
         reorderCol.setMaxWidth(120);
         reorderCol.setMinWidth(110);
-        reorderCol.setCellFactory(col -> new TableCell<>() {
+        reorderCol.setCellFactory(_ -> new TableCell<>() {
             private final Button upBtn = new Button("↑");
             private final Button downBtn = new Button("↓");
             private final HBox box = new HBox(4, upBtn, downBtn);
@@ -105,10 +118,20 @@ public class CoursesView implements ViewProvider {
             {
                 upBtn.getStyleClass().add("ghost-button");
                 downBtn.getStyleClass().add("ghost-button");
-                upBtn.setAccessibleText("Move course up");
-                downBtn.setAccessibleText("Move course down");
-                upBtn.setTooltip(new Tooltip("Move course up"));
-                downBtn.setTooltip(new Tooltip("Move course down"));
+
+                var tooltipUpText = languageService.text("courses.overview.reorder.button-up.tool-tip");
+                var tooltipDownText = languageService.text("courses.overview.reorder.button-down.tool-tip");
+
+                upBtn.accessibleTextProperty().bind(tooltipUpText);
+                downBtn.accessibleTextProperty().bind(tooltipDownText);
+                var tooltipUp = new Tooltip();
+                tooltipUp.textProperty().bind(tooltipUpText);
+                upBtn.setTooltip(tooltipUp);
+
+                var tooltipDown = new Tooltip();
+                tooltipDown.textProperty().bind(tooltipDownText);
+                downBtn.setTooltip(tooltipDown);
+
                 upBtn.setOnAction(e -> {
                     int idx = getIndex();
                     if (idx > 0) {
@@ -190,10 +213,12 @@ public class CoursesView implements ViewProvider {
         VBox.setVgrow(table, Priority.ALWAYS);
 
         HBox actions = new HBox(8);
-        Button addBtn = new Button("Add Course");
+        Button addBtn = new Button();
+        addBtn.textProperty().bind(languageService.text("courses.add.button"));
         addBtn.getStyleClass().add("primary-button");
         addBtn.setOnAction(_ -> showAddDialog());
-        Button removeBtn = new Button("Remove");
+        Button removeBtn = new Button();
+        removeBtn.textProperty().bind(languageService.text("courses.remove.button"));
         removeBtn.getStyleClass().add("ghost-button");
         removeBtn.setOnAction(e -> {
             var sel = table.getSelectionModel().getSelectedItem();
@@ -207,7 +232,8 @@ public class CoursesView implements ViewProvider {
                 }
             }
         });
-        Button moveUp = new Button("Move Up");
+        Button moveUp = new Button();
+        moveUp.textProperty().bind(languageService.text("courses.overview.reorder.button-up"));
         moveUp.getStyleClass().add("secondary-button");
         moveUp.setOnAction(e -> {
             int idx = table.getSelectionModel().getSelectedIndex();
@@ -215,7 +241,8 @@ public class CoursesView implements ViewProvider {
                 moveCourse(table, idx, idx - 1);
             }
         });
-        Button moveDown = new Button("Move Down");
+        Button moveDown = new Button();
+        moveDown.textProperty().bind(languageService.text("courses.overview.reorder.button-down"));
         moveDown.getStyleClass().add("secondary-button");
         moveDown.setOnAction(e -> {
             int idx = table.getSelectionModel().getSelectedIndex();
@@ -238,40 +265,33 @@ public class CoursesView implements ViewProvider {
 
     private void showAddDialog() {
         Dialog<CourseViewModel> dialog = new Dialog<>();
-        dialog.setTitle("Add Course");
+        dialog.titleProperty().bind(languageService.text("courses.dialog.title"));
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
         VBox content = new VBox(12);
         content.setPadding(new Insets(16));
 
         ComboBox<String> teacherCombo = new ComboBox<>(scenarioViewModel.teachers());
-        teacherCombo.setPromptText("Select teacher");
+        teacherCombo.promptTextProperty().bind(languageService.text("courses.dialog.select.teacher"));
         ComboBox<String> subjectCombo = new ComboBox<>(scenarioViewModel.subjects());
-        subjectCombo.setPromptText("Select subject");
+        subjectCombo.promptTextProperty().bind(languageService.text("courses.dialog.select.subject"));
 
         Map<StudentGroupViewModel, BooleanProperty> selections = new HashMap<>();
         for (StudentGroupViewModel group : scenarioViewModel.studentGroups()) {
             selections.put(group, new SimpleBooleanProperty(false));
         }
 
-        Label groupsLabel = new Label("Student Groups");
+        Label groupsLabel = new Label();
+        groupsLabel.textProperty().bind(languageService.text("courses.dialog.select.student-groups"));
         ListView<StudentGroupViewModel> groupsList = new ListView<>(scenarioViewModel.studentGroups());
-        groupsList.setCellFactory(CheckBoxListCell.forListView(group -> selections.get(group),
-                new StringConverter<StudentGroupViewModel>() {
-                    @Override
-                    public String toString(StudentGroupViewModel object) {
-                        if (object == null)
-                            return "";
-                        return object.name() + " (" + object.size() + ")";
-                    }
+        groupsList.setCellFactory(CheckBoxListCell.forListView(selections::get, new StudentGroupStringConverter()));
 
-                    @Override
-                    public StudentGroupViewModel fromString(String string) {
-                        return null;
-                    }
-                }));
+        var teacherLabel = new Label();
+        teacherLabel.textProperty().bind(languageService.text("courses.dialog.select.teacher.label"));
+        var subjectLabel = new Label();
+        subjectLabel.textProperty().bind(languageService.text("courses.dialog.select.subject.label"));
 
-        content.getChildren().addAll(new Label("Teacher"), teacherCombo, new Label("Subject"), subjectCombo,
+        content.getChildren().addAll(teacherLabel, teacherCombo, subjectLabel, subjectCombo,
                 groupsLabel, groupsList);
         dialog.getDialogPane().setContent(content);
 
