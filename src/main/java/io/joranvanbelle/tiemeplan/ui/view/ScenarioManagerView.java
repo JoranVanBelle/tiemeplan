@@ -1,6 +1,7 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
 import io.joranvanbelle.tiemeplan.model.ScenarioDto;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -34,10 +36,14 @@ public class ScenarioManagerView implements ViewProvider {
     private VBox root;
     private Label statusLabel;
     private Task<?> activeTask;
+    private final LanguageService languageService;
 
-    public ScenarioManagerView(ScenarioViewModel viewModel, ScenarioPersistenceService persistenceService) {
+    public ScenarioManagerView(ScenarioViewModel viewModel,
+                               ScenarioPersistenceService persistenceService,
+                               LanguageService languageService) {
         this.viewModel = viewModel;
         this.persistenceService = persistenceService;
+        this.languageService = languageService;
     }
 
     @Override
@@ -106,14 +112,19 @@ public class ScenarioManagerView implements ViewProvider {
         }
         ScenarioDto dto = viewModel.toDto();
         runTask("Exporting scenario...", () -> {
-            if (json) {
-                persistenceService.saveJson(dto, file);
-            } else {
-                persistenceService.saveYaml(dto, file);
-            }
-            return null;
-        }, ignored -> Dialogs.info(owner(), "Export successful", "Scenario saved to " + file.getName()),
-                error -> Dialogs.error(owner(), "Export failed", Dialogs.messageOf(error)));
+                if (json) {
+                    persistenceService.saveJson(dto, file);
+                } else {
+                    persistenceService.saveYaml(dto, file);
+                }
+                return null;
+            }, ignored -> Dialogs.info(owner(),
+                languageService.text("scenario.export.success"),
+                languageService.text("scenario.export.filename", file.getName())),
+            error -> {
+                LOGGER.error(languageService.string("scenario.export.failure"), error);
+                Dialogs.error(owner(), languageService.text("scenario.export.failure"), Dialogs.textOf(error, languageService));
+            });
     }
 
     private void importScenario(boolean json) {
@@ -121,21 +132,24 @@ public class ScenarioManagerView implements ViewProvider {
         if (file == null) {
             return;
         }
+        // todo - move `Importing scenario...` to StringBinding
         runTask("Importing scenario...", () -> json ? persistenceService.readJson(file)
-                : persistenceService.readYaml(file), dto -> {
-                    viewModel.loadFrom(dto);
-                    Dialogs.info(owner(), "Import successful", "Scenario loaded from " + file.getName());
-                }, error -> {
-                    LOGGER.error("Import failed", error);
-                    Dialogs.error(owner(), "Import failed", Dialogs.messageOf(error));
-                });
+            : persistenceService.readYaml(file), dto -> {
+            viewModel.loadFrom(dto);
+            Dialogs.info(owner(),
+                languageService.text("scenario.import.success"),
+                languageService.text("scenario.import.filename", file.getName()));
+        }, error -> {
+            LOGGER.error(languageService.string("scenario.import.failure"), error);
+            Dialogs.error(owner(), languageService.text("scenario.import.failure"), Dialogs.textOf(error, languageService));
+        });
     }
 
     private <T> void runTask(
-            String message,
-            Callable<T> work,
-            Consumer<T> onSuccess,
-            Consumer<Throwable> onFailure) {
+        String message,
+        Callable<T> work,
+        Consumer<T> onSuccess,
+        Consumer<Throwable> onFailure) {
         setBusy(true);
         statusLabel.setText(message);
         Task<T> task = new Task<>() {
@@ -190,15 +204,17 @@ public class ScenarioManagerView implements ViewProvider {
         chooser.setTitle(json ? "Export Scenario (JSON)" : "Export Scenario (YAML)");
         chooser.setInitialFileName(json ? "tiemeplan-scenario.json" : "tiemeplan-scenario.yaml");
         chooser.getExtensionFilters().add(json
-                ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
-                : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
+            ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
+            : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
         File file = chooser.showSaveDialog(owner());
         if (file == null) {
             return null;
         }
         File target = ensureExtension(file, json ? ".json" : ".yaml");
-        if (Files.exists(target.toPath()) && !Dialogs.confirm(owner(), "Replace file?",
-                "A file with this name already exists.", target.getName() + " will be replaced.")) {
+        if (Files.exists(target.toPath()) && !Dialogs.confirm(owner(),
+            languageService.text("scenario.export.overwrite.title"),
+            languageService.text("scenario.export.overwrite.header"),
+            languageService.text("scenario.export.overwrite.message", target.getName()))) {
             return null;
         }
         return target;
@@ -208,8 +224,8 @@ public class ScenarioManagerView implements ViewProvider {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(json ? "Import Scenario (JSON)" : "Import Scenario (YAML)");
         chooser.getExtensionFilters().add(json
-                ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
-                : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
+            ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
+            : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
         return chooser.showOpenDialog(owner());
     }
 

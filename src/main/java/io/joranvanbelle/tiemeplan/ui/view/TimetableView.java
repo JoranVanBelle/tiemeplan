@@ -10,6 +10,7 @@ import io.joranvanbelle.tiemeplan.service.export.ExportService;
 import io.joranvanbelle.tiemeplan.service.export.ExportTheme;
 import io.joranvanbelle.tiemeplan.service.export.ScenarioSnapshot;
 import io.joranvanbelle.tiemeplan.service.export.TimetableExportRequest;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.dialog.TimetableExportDialog;
 import io.joranvanbelle.tiemeplan.ui.navigation.NavigationService;
@@ -30,6 +31,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
+
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.StringBinding;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -57,6 +61,7 @@ public class TimetableView implements ViewProvider {
     private final ExportService exportService;
     private final Supplier<ExportTheme> exportThemeSupplier;
     private final Preferences preferences = Preferences.userNodeForPackage(TimetableView.class);
+    private final LanguageService languageService;
 
     private Button exportButton;
     private Label statusLabel;
@@ -64,25 +69,19 @@ public class TimetableView implements ViewProvider {
     private Button cancelExportButton;
     private Task<ExportResult> activeTask;
 
-    public TimetableView() {
-        this(null, new ScenarioViewModel(), () -> null, new ExportService(), () -> ExportTheme.LIGHT);
-    }
-
-    public TimetableView(NavigationService navigationService) {
-        this(navigationService, new ScenarioViewModel(), () -> null, new ExportService(), () -> ExportTheme.LIGHT);
-    }
-
     public TimetableView(
-            NavigationService navigationService,
-            ScenarioViewModel scenarioViewModel,
-            Supplier<BacktrackResult> resultSupplier,
-            ExportService exportService,
-            Supplier<ExportTheme> exportThemeSupplier) {
+        NavigationService navigationService,
+        ScenarioViewModel scenarioViewModel,
+        Supplier<BacktrackResult> resultSupplier,
+        ExportService exportService,
+        Supplier<ExportTheme> exportThemeSupplier,
+        LanguageService languageService) {
         this.navigationService = navigationService;
         this.scenarioViewModel = scenarioViewModel;
         this.resultSupplier = resultSupplier;
         this.exportService = exportService;
         this.exportThemeSupplier = exportThemeSupplier;
+        this.languageService = languageService;
     }
 
     @Override
@@ -109,7 +108,7 @@ public class TimetableView implements ViewProvider {
                 exportButton.setAccessibleText("Export timetable");
                 exportButton.setOnAction(_ -> openExportDialog(solution));
                 root.getChildren().addAll(headerWithAction(headerText, exportButton), createStatusRow(),
-                        createGrid(solution));
+                    createGrid(solution));
                 return root;
             }
             case BacktrackResult.NoSolutionFound _ -> {
@@ -170,8 +169,8 @@ public class TimetableView implements ViewProvider {
 
     private VBox noSolutionCard() {
         return card("No solution found",
-                "The solver could not find a valid timetable for the current setup. Check constraints and available timeslots/classrooms.",
-                true);
+            "The solver could not find a valid timetable for the current setup. Check constraints and available timeslots/classrooms.",
+            true);
     }
 
     private VBox cancelledCard() {
@@ -180,8 +179,8 @@ public class TimetableView implements ViewProvider {
 
     private VBox noTimetableCard() {
         return card("No timetable yet",
-                "Configure your scenario in Setup and Courses, then run Solve from the Constraints screen.",
-                true);
+            "Configure your scenario in Setup and Courses, then run Solve from the Constraints screen.",
+            true);
     }
 
     private VBox card(String title, String message, boolean withNavigationActions) {
@@ -216,15 +215,15 @@ public class TimetableView implements ViewProvider {
 
     private Node createGrid(ClassSchedule schedule) {
         List<Timeslot> timeslots = schedule.assignedCourses().stream()
-                .map(ScheduledCourse::timeslot)
-                .distinct()
-                .sorted(Comparator.comparing(Timeslot::dayOfWeek).thenComparing(Timeslot::startTime))
-                .toList();
+            .map(ScheduledCourse::timeslot)
+            .distinct()
+            .sorted(Comparator.comparing(Timeslot::dayOfWeek).thenComparing(Timeslot::startTime))
+            .toList();
         List<Classroom> classrooms = schedule.assignedCourses().stream()
-                .map(ScheduledCourse::classroom)
-                .distinct()
-                .sorted(Comparator.comparing(Classroom::name))
-                .toList();
+            .map(ScheduledCourse::classroom)
+            .distinct()
+            .sorted(Comparator.comparing(Classroom::name))
+            .toList();
 
         GridPane grid = new GridPane();
         grid.setHgap(8);
@@ -271,9 +270,9 @@ public class TimetableView implements ViewProvider {
                 Label teacher = new Label(sc.course().teacher().value());
                 teacher.getStyleClass().add("timetable-teacher");
                 String groups = sc.course().studentGroups().stream()
-                        .map(g -> g.value())
-                        .reduce((a, b) -> a + ", " + b)
-                        .orElse("");
+                    .map(g -> g.value())
+                    .reduce((a, b) -> a + ", " + b)
+                    .orElse("");
                 if (!groups.isEmpty()) {
                     Label grp = new Label(groups);
                     grp.getStyleClass().add("timetable-groups");
@@ -335,25 +334,27 @@ public class TimetableView implements ViewProvider {
             case PDF -> new FileChooser.ExtensionFilter("PDF files", "*.pdf");
             case CSV -> new FileChooser.ExtensionFilter("CSV files", "*.csv");
             case PNG -> request.isBulkPng()
-                    ? new FileChooser.ExtensionFilter("ZIP archives", "*.zip")
-                    : new FileChooser.ExtensionFilter("PNG images", "*.png");
+                ? new FileChooser.ExtensionFilter("ZIP archives", "*.zip")
+                : new FileChooser.ExtensionFilter("PNG images", "*.png");
         };
     }
 
     private boolean confirmOverwrite(Path target) {
-        return Dialogs.confirm(window(), "Replace file?", "A file with this name already exists.",
-                target.getFileName() + " will be replaced.");
+        return Dialogs.confirm(window(),
+            languageService.text("timetable.export.overwrite.title"),
+            languageService.text("timetable.export.overwrite.header"),
+            languageService.text("timetable.export.overwrite.message", target.getFileName()));
     }
 
     private void startExport(
-            ScenarioSnapshot snapshot,
-            ClassSchedule schedule,
-            TimetableExportRequest request,
-            Path target) {
+        ScenarioSnapshot snapshot,
+        ClassSchedule schedule,
+        TimetableExportRequest request,
+        Path target) {
         Locale locale = Locale.getDefault(Locale.Category.FORMAT);
         ExportTheme theme = exportThemeSupplier.get();
         Task<ExportResult> task = exportService.exportTask(snapshot, schedule, request, target, locale,
-                theme == null ? ExportTheme.LIGHT : theme);
+            theme == null ? ExportTheme.LIGHT : theme);
         activeTask = task;
 
         exportButton.setDisable(true);
@@ -384,7 +385,7 @@ public class TimetableView implements ViewProvider {
         });
         task.setOnFailed(event -> {
             Throwable error = task.getException();
-            String message = userMessage(error);
+            var message = userMessage(error);
             statusLabel.setText("Export failed: " + message);
             statusLabel.getStyleClass().add("export-status-error");
             finishExport();
@@ -407,22 +408,23 @@ public class TimetableView implements ViewProvider {
         activeTask = null;
     }
 
-    private String userMessage(Throwable error) {
+    private StringBinding userMessage(Throwable error) {
         if (error == null) {
-            return "Unknown error.";
+            return languageService.text("general.unknown-error");
         }
         if (error instanceof ExportException && error.getMessage() != null) {
-            return error.getMessage();
+            return Bindings.createStringBinding(error::getMessage);
         }
         String message = error.getMessage();
         if (message == null || message.isBlank()) {
-            return "The export could not be written.";
+            return languageService.text("timetable.export.export.could-not-be-written");
         }
-        return message;
+        return Bindings.createStringBinding(() -> message);
     }
 
-    private void showExportError(String message) {
-        Dialogs.error(window(), "Export failed", message);
+    private void showExportError(StringBinding message) {
+        Dialogs.error(window(),
+            languageService.text("timetable.export.export.error"), message);
     }
 
     private void abortExport() {

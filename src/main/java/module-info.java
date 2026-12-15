@@ -24,6 +24,7 @@ module io.joranvanbelle.tiemeplan {
     exports io.joranvanbelle.tiemeplan.service.export;
     exports io.joranvanbelle.tiemeplan.util;
     exports io.joranvanbelle.tiemeplan.ui.navigation;
+    exports io.joranvanbelle.tiemeplan.service.converters;
 
     opens io.joranvanbelle.tiemeplan.model to tools.jackson.databind, tools.jackson.dataformat.yaml;
     opens io.joranvanbelle.tiemeplan.app to javafx.fxml;

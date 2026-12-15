@@ -3,6 +3,8 @@ package io.joranvanbelle.tiemeplan.ui.view;
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
 import io.joranvanbelle.tiemeplan.backtrack.ClassSchedule;
 import io.joranvanbelle.tiemeplan.service.SolverService;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
+import io.joranvanbelle.tiemeplan.service.converters.CourseStringConverter;
 import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.component.ValidationBanner;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
@@ -29,6 +31,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
 import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.geometry.Insets;
@@ -58,25 +61,14 @@ public class ConstraintsView implements ViewProvider {
     private StackPane overlay;
     private Button solveButton;
     private boolean listenersRegistered;
-
-    public ConstraintsView() {
-        this(new ScenarioViewModel(), null);
-    }
-
-    public ConstraintsView(ScenarioViewModel scenarioViewModel) {
-        this(scenarioViewModel, null);
-    }
-
-    public ConstraintsView(ScenarioViewModel scenarioViewModel, NavigationService navigationService) {
-        this(scenarioViewModel, navigationService, new SolverService(), result -> {
-        });
-    }
+    private final LanguageService languageService;
 
     public ConstraintsView(
-            ScenarioViewModel scenarioViewModel,
-            NavigationService navigationService,
-            SolverService solverService,
-            Consumer<BacktrackResult> resultConsumer) {
+        ScenarioViewModel scenarioViewModel,
+        NavigationService navigationService,
+        SolverService solverService,
+        Consumer<BacktrackResult> resultConsumer,
+        LanguageService languageService) {
         this.scenarioViewModel = scenarioViewModel;
         this.navigationService = navigationService;
         this.solverService = solverService;
@@ -84,6 +76,7 @@ public class ConstraintsView implements ViewProvider {
         this.validationBanner = new ValidationBanner();
         updateValidation();
         this.validationBanner.setOnIssueClick(this::navigateForIssue);
+        this.languageService = languageService;
     }
 
     @Override
@@ -126,7 +119,7 @@ public class ConstraintsView implements ViewProvider {
 
         VBox content = new VBox(16);
         content.getChildren().addAll(resourcesCard, coursesCard, timeslotsCard, blockedCard, blockedTeachersCard,
-                validationBanner, actions);
+            validationBanner, actions);
 
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
@@ -175,7 +168,7 @@ public class ConstraintsView implements ViewProvider {
             solverService.setClassrooms(scenarioViewModel.toDomainClassrooms());
             solverService.setTimeslots(scenarioViewModel.toDomainTimeslots());
         } catch (RuntimeException ex) {
-            Dialogs.error("Cannot start solving", Dialogs.messageOf(ex));
+            Dialogs.error(languageService.text("constraints.output.begin.error"), Dialogs.textOf(ex, languageService));
             return;
         }
         overlay.setVisible(true);
@@ -192,7 +185,8 @@ public class ConstraintsView implements ViewProvider {
         solverService.setOnFailed(_ -> {
             overlay.setVisible(false);
             solveButton.setDisable(hasErrors(scenarioViewModel));
-            Dialogs.error("Solving failed", Dialogs.messageOf(solverService.getException()));
+            Dialogs.error(languageService.text("constraints.output.result.error"),
+                Dialogs.textOf(solverService.getException(), languageService));
         });
         solverService.setOnCancelled(_ -> {
             overlay.setVisible(false);
@@ -224,16 +218,17 @@ public class ConstraintsView implements ViewProvider {
         Label subtitle = new Label("Link courses that must be scheduled in consecutive timeslots.");
         subtitle.getStyleClass().add("card-subtitle");
 
+        var courseConverter = new CourseStringConverter();
         ComboBox<CourseViewModel> fromCourse = new ComboBox<>();
         fromCourse.setItems(FXCollections.observableArrayList());
         fromCourse.setPromptText("Course to follow");
         fromCourse.setMaxWidth(Double.MAX_VALUE);
-        fromCourse.setConverter(courseConverter());
+        fromCourse.setConverter(courseConverter);
         ComboBox<CourseViewModel> toCourse = new ComboBox<>();
         toCourse.setItems(FXCollections.observableArrayList());
         toCourse.setPromptText("Next course");
         toCourse.setMaxWidth(Double.MAX_VALUE);
-        toCourse.setConverter(courseConverter());
+        toCourse.setConverter(courseConverter);
 
         Button linkButton = new Button("Add link");
         linkButton.getStyleClass().add("secondary-button");
@@ -245,18 +240,18 @@ public class ConstraintsView implements ViewProvider {
             List<CourseViewModel> courses = scenarioViewModel.courses();
 
             Set<String> hasPredecessor = courses.stream()
-                    .map(CourseViewModel::nextCourseId)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toSet());
+                .map(CourseViewModel::nextCourseId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
             CourseViewModel selectedFrom = fromCourse.getValue();
             CourseViewModel selectedTo = toCourse.getValue();
             fromCourse.getItems().setAll(courses.stream()
-                    .filter(c -> !c.hasNextCourseId() && c != selectedTo)
-                    .toList());
+                .filter(c -> !c.hasNextCourseId() && c != selectedTo)
+                .toList());
             toCourse.getItems().setAll(courses.stream()
-                    .filter(c -> !hasPredecessor.contains(c.id()) && c != selectedFrom)
-                    .toList());
+                .filter(c -> !hasPredecessor.contains(c.id()) && c != selectedFrom)
+                .toList());
 
             if (!fromCourse.getItems().contains(fromCourse.getValue())) {
                 fromCourse.setValue(null);
@@ -265,12 +260,12 @@ public class ConstraintsView implements ViewProvider {
                 toCourse.setValue(null);
             }
             linkButton.setDisable(fromCourse.getItems().isEmpty() || toCourse.getItems().isEmpty()
-                    || (selectedFrom != null && selectedFrom == selectedTo));
+                                  || (selectedFrom != null && selectedFrom == selectedTo));
 
             chains.getChildren().clear();
             Map<String, CourseViewModel> byId = courses.stream()
-                    .collect(Collectors.toMap(
-                            CourseViewModel::id, Function.identity(), (a, _) -> a));
+                .collect(Collectors.toMap(
+                    CourseViewModel::id, Function.identity(), (a, _) -> a));
 
             Set<String> visited = new HashSet<>();
             List<List<CourseViewModel>> linkedChains = new ArrayList<>();
@@ -290,7 +285,7 @@ public class ConstraintsView implements ViewProvider {
             }
             if (linkedChains.isEmpty()) {
                 Label empty = new Label(courses.isEmpty() ? "Add courses before creating follow-up chains."
-                        : "No follow-up chains yet.");
+                    : "No follow-up chains yet.");
                 empty.getStyleClass().add("card-subtitle");
                 chains.getChildren().add(empty);
             } else {
@@ -343,20 +338,6 @@ public class ConstraintsView implements ViewProvider {
         refreshRef[0].run();
 
         return card;
-    }
-
-    private StringConverter<CourseViewModel> courseConverter() {
-        return new StringConverter<>() {
-            @Override
-            public String toString(CourseViewModel course) {
-                return course == null ? "" : course.courseLabel();
-            }
-
-            @Override
-            public CourseViewModel fromString(String value) {
-                return null;
-            }
-        };
     }
 
     private VBox createBlockedClassroomsCard() {
@@ -447,7 +428,7 @@ public class ConstraintsView implements ViewProvider {
         });
 
         card.getChildren().addAll(title, subtitle, form, new InfoLabel("Blocked for selected classroom"), blockedList,
-                removeBlock);
+            removeBlock);
         return card;
     }
 
@@ -495,8 +476,8 @@ public class ConstraintsView implements ViewProvider {
                 return;
             }
             scenarioViewModel.teacher(teacherCombo.getValue())
-                    .ifPresent(
-                            teacher -> teacher.block(slot.getDayOfWeek(), slot.getStartTime(), importance.getValue()));
+                .ifPresent(
+                    teacher -> teacher.block(slot.getDayOfWeek(), slot.getStartTime(), importance.getValue()));
         });
 
         HBox form = new HBox(10);
@@ -545,8 +526,8 @@ public class ConstraintsView implements ViewProvider {
         });
 
         Runnable showSelectedTeacher = () -> blockedList.setItems(scenarioViewModel.teacher(teacherCombo.getValue())
-                .map(TeacherViewModel::occupiedTimeslots)
-                .orElse(null));
+            .map(TeacherViewModel::occupiedTimeslots)
+            .orElse(null));
         teacherCombo.valueProperty().addListener((_, _, _) -> showSelectedTeacher.run());
         javafx.beans.InvalidationListener teachersChanged = _ -> {
             if (teacherCombo.getValue() != null && !scenarioViewModel.teachers().contains(teacherCombo.getValue())) {
@@ -571,8 +552,8 @@ public class ConstraintsView implements ViewProvider {
         });
 
         card.getChildren().addAll(title, subtitle, form,
-                new InfoLabel("10 marks a high priority and 0 a low priority. The score is saved with the scenario."),
-                blockedList, removeBlock);
+            new InfoLabel("10 marks a high priority and 0 a low priority. The score is saved with the scenario."),
+            blockedList, removeBlock);
         return card;
     }
 
@@ -585,7 +566,7 @@ public class ConstraintsView implements ViewProvider {
             updateValidation();
             if (solveButton != null) {
                 solveButton.setDisable(solverService.getState() == Worker.State.RUNNING
-                        || hasErrors(scenarioViewModel));
+                                       || hasErrors(scenarioViewModel));
             }
         };
         scenarioViewModel.courses().addListener(l);
@@ -603,7 +584,7 @@ public class ConstraintsView implements ViewProvider {
 
     private boolean hasErrors(ScenarioViewModel vm) {
         return ScenarioValidator.validate(vm).stream()
-                .anyMatch(i -> i.severity() == ValidationSeverity.ERROR);
+            .anyMatch(i -> i.severity() == ValidationSeverity.ERROR);
     }
 
     private void navigateForIssue(ValidationIssue issue) {

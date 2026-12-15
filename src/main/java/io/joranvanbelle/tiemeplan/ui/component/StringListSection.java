@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.ui.component;
 
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 
+import javafx.beans.binding.StringBinding;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -18,19 +19,21 @@ import javafx.scene.layout.VBox;
 public class StringListSection extends VBox {
 
     public StringListSection(
-            String addLabel,
-            String prompt,
-            String existingLabel,
+            StringBinding addLabelBinding,
+            StringBinding promptBinding,
+            StringBinding existingLabelBinding,
             ObservableList<String> items,
-            String duplicateTitle,
-            String duplicateMessage) {
+            StringBinding duplicateTitleBinding,
+            StringBinding duplicateMessageBinding,
+            StringBinding removeSelectedBinding,
+            StringBinding emptyListBinding) {
         setSpacing(10);
         setPadding(new Insets(8));
 
         HBox form = new HBox(8);
         form.setAlignment(Pos.CENTER_LEFT);
         TextField field = new TextField();
-        field.setPromptText(prompt);
+        field.promptTextProperty().bind(promptBinding);
         HBox.setHgrow(field, Priority.ALWAYS);
         Button addBtn = new Button("Add");
         addBtn.getStyleClass().add("secondary-button");
@@ -42,7 +45,7 @@ public class StringListSection extends VBox {
             String trimmed = value.trim();
             boolean exists = items.stream().anyMatch(item -> item.equalsIgnoreCase(trimmed));
             if (exists) {
-                Dialogs.warning(duplicateTitle, duplicateMessage);
+                Dialogs.warning(duplicateTitleBinding, duplicateMessageBinding);
                 field.requestFocus();
                 field.selectAll();
                 return;
@@ -54,6 +57,9 @@ public class StringListSection extends VBox {
         form.getChildren().addAll(field, addBtn);
 
         ListView<String> list = new ListView<>(items);
+        var emptyLabel = new Label();
+        emptyLabel.textProperty().bind(emptyListBinding);
+        list.setPlaceholder(emptyLabel);
         list.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
         list.setEditable(true);
         list.setCellFactory(TextFieldListCell.forListView());
@@ -74,14 +80,15 @@ public class StringListSection extends VBox {
             boolean exists = items.stream()
                     .anyMatch(item -> !item.equals(oldName) && item.equalsIgnoreCase(newName));
             if (exists) {
-                Dialogs.warning(duplicateTitle, duplicateMessage);
+                Dialogs.warning(duplicateTitleBinding, duplicateMessageBinding);
                 list.getItems().set(index, oldName);
                 return;
             }
             items.set(index, newName);
         });
 
-        Button removeBtn = new Button("Remove Selected");
+        Button removeBtn = new Button();
+        removeBtn.textProperty().bind(removeSelectedBinding);
         removeBtn.getStyleClass().add("ghost-button");
         removeBtn.setOnAction(e -> {
             String selected = list.getSelectionModel().getSelectedItem();
@@ -90,6 +97,10 @@ public class StringListSection extends VBox {
             }
         });
 
-        getChildren().addAll(new Label(addLabel), form, new Label(existingLabel), list, removeBtn);
+        var addLabel = new Label();
+        addLabel.textProperty().bind(addLabelBinding);
+        var existingLabel = new Label();
+        existingLabel.textProperty().bind(existingLabelBinding);
+        getChildren().addAll(addLabel, form, existingLabel, list, removeBtn);
     }
 }
