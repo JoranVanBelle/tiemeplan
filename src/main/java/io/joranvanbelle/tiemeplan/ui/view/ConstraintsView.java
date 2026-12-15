@@ -2,7 +2,11 @@ package io.joranvanbelle.tiemeplan.ui.view;
 
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
 import io.joranvanbelle.tiemeplan.backtrack.ClassSchedule;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.SolverService;
+import io.joranvanbelle.tiemeplan.service.converters.ClassroomStringConverter;
+import io.joranvanbelle.tiemeplan.service.converters.CourseStringConverter;
+import io.joranvanbelle.tiemeplan.service.converters.TimeslotStringConverter;
 import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.component.ValidationBanner;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
@@ -29,6 +33,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import javafx.beans.binding.StringBinding;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.geometry.Insets;
@@ -47,7 +52,6 @@ import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.StringConverter;
 
 public class ConstraintsView implements ViewProvider {
     private final ScenarioViewModel scenarioViewModel;
@@ -58,25 +62,15 @@ public class ConstraintsView implements ViewProvider {
     private StackPane overlay;
     private Button solveButton;
     private boolean listenersRegistered;
-
-    public ConstraintsView() {
-        this(new ScenarioViewModel(), null);
-    }
-
-    public ConstraintsView(ScenarioViewModel scenarioViewModel) {
-        this(scenarioViewModel, null);
-    }
-
-    public ConstraintsView(ScenarioViewModel scenarioViewModel, NavigationService navigationService) {
-        this(scenarioViewModel, navigationService, new SolverService(), result -> {
-        });
-    }
+    private final LanguageService languageService;
+    private final ScenarioValidator scenarioValidator;
 
     public ConstraintsView(
             ScenarioViewModel scenarioViewModel,
             NavigationService navigationService,
             SolverService solverService,
-            Consumer<BacktrackResult> resultConsumer) {
+            Consumer<BacktrackResult> resultConsumer,
+            LanguageService languageService) {
         this.scenarioViewModel = scenarioViewModel;
         this.navigationService = navigationService;
         this.solverService = solverService;
@@ -84,6 +78,8 @@ public class ConstraintsView implements ViewProvider {
         this.validationBanner = new ValidationBanner();
         updateValidation();
         this.validationBanner.setOnIssueClick(this::navigateForIssue);
+        this.languageService = languageService;
+        this.scenarioValidator = new ScenarioValidator(languageService);
     }
 
     @Override
@@ -95,19 +91,26 @@ public class ConstraintsView implements ViewProvider {
 
         VBox header = new VBox(6);
         header.getStyleClass().add("screen-header");
-        Label titleLabel = new Label("Constraints & Validation");
+        Label titleLabel = new Label();
+        titleLabel.textProperty().bind(languageService.text("constraints.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label("Check scenario completeness and run the solver.");
+        Label subtitleLabel = new Label();
+        subtitleLabel.textProperty().bind(languageService.text("constraints.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
 
-        VBox resourcesCard = createCard("Resources", "Classrooms, teachers, subjects, student groups");
+        VBox resourcesCard = createCard(
+                languageService.text("constraints.card.resources.title"),
+                languageService.text("constraints.card.resources.subtitle"));
         VBox coursesCard = createCourseFollowUpCard();
-        VBox timeslotsCard = createCard("Timeslots", "Available time slots");
+        VBox timeslotsCard = createCard(
+                languageService.text("constraints.card.timeslots.title"),
+                languageService.text("constraints.card.timeslots.subtitle"));
         VBox blockedCard = createBlockedClassroomsCard();
         VBox blockedTeachersCard = createBlockedTeachersCard();
 
-        Button solveButton = new Button("Solve");
+        Button solveButton = new Button();
+        solveButton.textProperty().bind(languageService.text("constraints.button.solve"));
         this.solveButton = solveButton;
         solveButton.getStyleClass().add("primary-button");
         solveButton.setDisable(hasErrors(scenarioViewModel));
@@ -116,10 +119,12 @@ public class ConstraintsView implements ViewProvider {
 
         HBox actions = new HBox(12);
         actions.setAlignment(Pos.CENTER_LEFT);
-        Button setupBtn = new Button("Go to Setup");
+        Button setupBtn = new Button();
+        setupBtn.textProperty().bind(languageService.text("constraints.button.to-setup"));
         setupBtn.getStyleClass().add("secondary-button");
         setupBtn.setOnAction(e -> navigateTo(Screen.SETUP));
-        Button coursesBtn = new Button("Go to Courses");
+        Button coursesBtn = new Button();
+        coursesBtn.textProperty().bind(languageService.text("constraints.button.to-courses"));
         coursesBtn.getStyleClass().add("secondary-button");
         coursesBtn.setOnAction(e -> navigateTo(Screen.COURSES));
         actions.getChildren().addAll(solveButton, setupBtn, coursesBtn);
@@ -151,9 +156,11 @@ public class ConstraintsView implements ViewProvider {
         box.getStyleClass().add("card");
         box.setMaxWidth(280);
         ProgressIndicator pi = new ProgressIndicator();
-        Label lbl = new Label("Solving...");
+        Label lbl = new Label("");
+        lbl.textProperty().bind(languageService.text("constraints.output.solving"));
         lbl.getStyleClass().add("card-title");
-        Button cancel = new Button("Cancel");
+        Button cancel = new Button();
+        cancel.textProperty().bind(languageService.text("constraints.output.button.cancel"));
         cancel.getStyleClass().add("ghost-button");
         cancel.setOnAction(_ -> solverService.requestCancel());
         box.getChildren().addAll(pi, lbl, cancel);
@@ -175,7 +182,7 @@ public class ConstraintsView implements ViewProvider {
             solverService.setClassrooms(scenarioViewModel.toDomainClassrooms());
             solverService.setTimeslots(scenarioViewModel.toDomainTimeslots());
         } catch (RuntimeException ex) {
-            Dialogs.error("Cannot start solving", Dialogs.messageOf(ex));
+            Dialogs.error(languageService.text("constraints.output.begin.error"), Dialogs.textOf(ex, languageService));
             return;
         }
         overlay.setVisible(true);
@@ -192,7 +199,8 @@ public class ConstraintsView implements ViewProvider {
         solverService.setOnFailed(_ -> {
             overlay.setVisible(false);
             solveButton.setDisable(hasErrors(scenarioViewModel));
-            Dialogs.error("Solving failed", Dialogs.messageOf(solverService.getException()));
+            Dialogs.error(languageService.text("constraints.output.result.error"),
+                    Dialogs.textOf(solverService.getException(), languageService));
         });
         solverService.setOnCancelled(_ -> {
             overlay.setVisible(false);
@@ -205,12 +213,14 @@ public class ConstraintsView implements ViewProvider {
         solverService.restart();
     }
 
-    private VBox createCard(String title, String subtitle) {
+    private VBox createCard(StringBinding title, StringBinding subtitle) {
         VBox card = new VBox(8);
         card.getStyleClass().add("card");
-        Label t = new Label(title);
+        Label t = new Label();
+        t.textProperty().bind(title);
         t.getStyleClass().add("card-title");
-        Label s = new Label(subtitle);
+        Label s = new Label();
+        s.textProperty().bind(subtitle);
         s.getStyleClass().add("card-subtitle");
         card.getChildren().addAll(t, s);
         return card;
@@ -219,23 +229,27 @@ public class ConstraintsView implements ViewProvider {
     private VBox createCourseFollowUpCard() {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
-        Label title = new Label("Course Constraints");
+        Label title = new Label();
+        title.textProperty().bind(languageService.text("constraints.card.courses.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label("Link courses that must be scheduled in consecutive timeslots.");
+        Label subtitle = new Label();
+        subtitle.textProperty().bind(languageService.text("constraints.card.courses.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 
+        var courseConverter = new CourseStringConverter();
         ComboBox<CourseViewModel> fromCourse = new ComboBox<>();
         fromCourse.setItems(FXCollections.observableArrayList());
-        fromCourse.setPromptText("Course to follow");
+        fromCourse.promptTextProperty().bind(languageService.text("constraints.card.courses.first-course.prompt"));
         fromCourse.setMaxWidth(Double.MAX_VALUE);
-        fromCourse.setConverter(courseConverter());
+        fromCourse.setConverter(courseConverter);
         ComboBox<CourseViewModel> toCourse = new ComboBox<>();
         toCourse.setItems(FXCollections.observableArrayList());
-        toCourse.setPromptText("Next course");
+        toCourse.promptTextProperty().bind(languageService.text("constraints.card.courses.next-course.prompt"));
         toCourse.setMaxWidth(Double.MAX_VALUE);
-        toCourse.setConverter(courseConverter());
+        toCourse.setConverter(courseConverter);
 
-        Button linkButton = new Button("Add link");
+        Button linkButton = new Button();
+        linkButton.textProperty().bind(languageService.text("constraints.card.courses.button.link"));
         linkButton.getStyleClass().add("secondary-button");
         Label feedback = new Label();
         feedback.getStyleClass().add("card-subtitle");
@@ -289,8 +303,9 @@ public class ConstraintsView implements ViewProvider {
                 }
             }
             if (linkedChains.isEmpty()) {
-                Label empty = new Label(courses.isEmpty() ? "Add courses before creating follow-up chains."
-                        : "No follow-up chains yet.");
+                Label empty = new Label();
+                empty.textProperty().bind(courses.isEmpty() ? languageService.text("constrains.card.courses.no-courses")
+                        : languageService.text("constraints.card.courses.no-links"));
                 empty.getStyleClass().add("card-subtitle");
                 chains.getChildren().add(empty);
             } else {
@@ -304,13 +319,17 @@ public class ConstraintsView implements ViewProvider {
                         if (i < chain.size() - 1) {
                             Label arrow = new Label("→");
                             arrow.getStyleClass().add("card-subtitle");
-                            Button split = new Button("Split");
+                            Button split = new Button();
+                            split.textProperty()
+                                    .bind(languageService.text("constraints.card.courses.link.button.split"));
                             split.getStyleClass().add("ghost-button");
                             CourseViewModel predecessor = chain.get(i);
-                            split.setAccessibleText("Split chain after " + predecessor.courseLabel());
-                            split.setOnAction(event -> {
+                            split.accessibleTextProperty().bind(languageService
+                                    .text("constraints.card.courses.link.split-after", predecessor.courseLabel()));
+                            split.setOnAction(_ -> {
                                 predecessor.nextCourseId(null);
-                                feedback.setText("Chain split after " + predecessor.courseLabel() + ".");
+                                feedback.textProperty().bind(languageService
+                                        .text("constraints.card.courses.link.split-after", predecessor.courseLabel()));
                                 refreshRef[0].run();
                             });
                             row.getChildren().addAll(arrow, split);
@@ -326,18 +345,20 @@ public class ConstraintsView implements ViewProvider {
             if (from == null || to == null || from == to)
                 return;
             from.nextCourseId(to.id());
-            feedback.setText("Linked " + from.courseLabel() + " to " + to.courseLabel() + ".");
+            feedback.textProperty().bind(
+                    languageService.text("constraints.card.courses.link.linked", from.courseLabel(), to.courseLabel()));
             fromCourse.setValue(null);
             toCourse.setValue(null);
             refreshRef[0].run();
         });
-        fromCourse.valueProperty().addListener((obs, oldValue, newValue) -> refreshRef[0].run());
-        toCourse.valueProperty().addListener((obs, oldValue, newValue) -> refreshRef[0].run());
+        fromCourse.valueProperty().addListener((_, _, _) -> refreshRef[0].run());
+        toCourse.valueProperty().addListener((_, _, _) -> refreshRef[0].run());
         HBox editor = new HBox(8, fromCourse, toCourse, linkButton);
         editor.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(fromCourse, javafx.scene.layout.Priority.ALWAYS);
         HBox.setHgrow(toCourse, javafx.scene.layout.Priority.ALWAYS);
-        Label sectionTitle = new Label("Follow-up chains");
+        Label sectionTitle = new Label();
+        sectionTitle.textProperty().bind(languageService.text("constraints.card.courses.link.follow-up"));
         sectionTitle.getStyleClass().add("card-title");
         card.getChildren().addAll(title, subtitle, editor, feedback, new Separator(), sectionTitle, chains);
         refreshRef[0].run();
@@ -345,63 +366,33 @@ public class ConstraintsView implements ViewProvider {
         return card;
     }
 
-    private StringConverter<CourseViewModel> courseConverter() {
-        return new StringConverter<>() {
-            @Override
-            public String toString(CourseViewModel course) {
-                return course == null ? "" : course.courseLabel();
-            }
-
-            @Override
-            public CourseViewModel fromString(String value) {
-                return null;
-            }
-        };
-    }
-
     private VBox createBlockedClassroomsCard() {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
-        Label title = new Label("Blocked Classrooms");
+        Label title = new Label();
+        title.textProperty().bind(languageService.text("constraints.card.classrooms.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label("Mark specific timeslots as unavailable for a classroom.");
+        Label subtitle = new Label();
+        subtitle.textProperty().bind(languageService.text("constraints.card.classrooms.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 
         ComboBox<ClassroomViewModel> roomCombo = new ComboBox<>();
         roomCombo.setItems(scenarioViewModel.classrooms());
-        roomCombo.setPromptText("Select classroom");
+        roomCombo.promptTextProperty().bind(languageService.text("constraints.card.classrooms.select"));
         roomCombo.setPrefWidth(220);
-        roomCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(ClassroomViewModel object) {
-                return object == null ? "" : object.getName();
-            }
-
-            @Override
-            public ClassroomViewModel fromString(String string) {
-                return null;
-            }
-        });
+        roomCombo.setConverter(new ClassroomStringConverter());
 
         ComboBox<TimeslotViewModel> slotCombo = new ComboBox<>();
         slotCombo.setItems(scenarioViewModel.timeslots());
         slotCombo.setPromptText("Select timeslot");
+        slotCombo.promptTextProperty().bind(languageService.text("constraints.card.classrooms.timeslot.prompt"));
         slotCombo.setPrefWidth(220);
-        slotCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(TimeslotViewModel object) {
-                return object == null ? "" : object.getDayOfWeek() + " " + object.getStartTime();
-            }
+        slotCombo.setConverter(new TimeslotStringConverter());
 
-            @Override
-            public TimeslotViewModel fromString(String string) {
-                return null;
-            }
-        });
-
-        Button addBlock = new Button("Block Timeslot");
+        Button addBlock = new Button();
+        addBlock.textProperty().bind(languageService.text("constraints.card.classrooms.button.block"));
         addBlock.getStyleClass().add("secondary-button");
-        addBlock.setOnAction(e -> {
+        addBlock.setOnAction(_ -> {
             ClassroomViewModel room = roomCombo.getValue();
             TimeslotViewModel slot = slotCombo.getValue();
             if (room == null || slot == null) {
@@ -435,9 +426,10 @@ public class ConstraintsView implements ViewProvider {
             blockedList.setItems(roomCombo.getValue().occupiedTimeslots());
         }
 
-        Button removeBlock = new Button("Remove Selected");
+        Button removeBlock = new Button();
+        removeBlock.textProperty().bind(languageService.text("constraints.card.classrooms.blocked.button.remove"));
         removeBlock.getStyleClass().add("ghost-button");
-        removeBlock.setOnAction(e -> {
+        removeBlock.setOnAction(_ -> {
             ClassroomViewModel room = roomCombo.getValue();
             OccupiedTimeslotViewModel selected = blockedList.getSelectionModel().getSelectedItem();
             if (room == null || selected == null) {
@@ -454,39 +446,34 @@ public class ConstraintsView implements ViewProvider {
     private VBox createBlockedTeachersCard() {
         VBox card = new VBox(12);
         card.getStyleClass().add("card");
-        Label title = new Label("Unavailable Teachers");
+        Label title = new Label();
+        title.textProperty().bind(languageService.text("constraints.card.teachers.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label("Mark specific timeslots as unavailable for a teacher.");
+        Label subtitle = new Label();
+        subtitle.textProperty().bind(languageService.text("constraints.card.teachers.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 
         ComboBox<String> teacherCombo = new ComboBox<>(scenarioViewModel.teachers());
-        teacherCombo.setPromptText("Select teacher");
+        teacherCombo.promptTextProperty().bind(languageService.text("constraints.card.teachers.select.prompt"));
         teacherCombo.setPrefWidth(220);
 
         ComboBox<TimeslotViewModel> slotCombo = new ComboBox<>();
         slotCombo.setItems(scenarioViewModel.timeslots());
-        slotCombo.setPromptText("Select timeslot");
+        slotCombo.promptTextProperty().bind(languageService.text("constraints.card.teachers.timeslot.prompt"));
         slotCombo.setPrefWidth(220);
-        slotCombo.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(TimeslotViewModel object) {
-                return object == null ? "" : object.getDayOfWeek() + " " + object.getStartTime();
-            }
-
-            @Override
-            public TimeslotViewModel fromString(String string) {
-                return null;
-            }
-        });
+        slotCombo.setConverter(new TimeslotStringConverter());
 
         Spinner<Integer> importance = new Spinner<>();
         importance.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 10, 10));
         importance.setEditable(true);
         importance.setPrefWidth(85);
-        importance.setAccessibleText("Importance of teacher unavailability, from 0 to 10");
-        Label importanceLabel = new Label("Importance (0–10)");
+        importance.accessibleTextProperty().bind(languageService.text("constraints.card.teachers.importance"));
+        Label importanceLabel = new Label();
+        importanceLabel.accessibleTextProperty()
+                .bind(languageService.text("constraints.card.teachers.importance.label"));
 
-        Button addBlock = new Button("Block Timeslot");
+        Button addBlock = new Button();
+        addBlock.textProperty().bind(languageService.text("constraints.card.teachers.button.block"));
         addBlock.getStyleClass().add("secondary-button");
         addBlock.disableProperty().bind(teacherCombo.valueProperty().isNull().or(slotCombo.valueProperty().isNull()));
         addBlock.setOnAction(e -> {
@@ -505,20 +492,25 @@ public class ConstraintsView implements ViewProvider {
 
         ListView<OccupiedTimeslotViewModel> blockedList = new ListView<>();
         blockedList.setPrefHeight(120);
-        blockedList.setPlaceholder(new Label("No unavailable timeslots for the selected teacher."));
+        var emptyLbl = new Label();
+        emptyLbl.accessibleTextProperty().bind(languageService.text("constraints.card.teachers.timeslots.empty"));
+        blockedList.setPlaceholder(emptyLbl);
+        var importanceLbl = new Label();
+        importanceLbl.textProperty().bind(languageService.text("constraints.card.teachers.blocked.importance.label"));
         blockedList.setCellFactory(_ -> new ListCell<>() {
             private OccupiedTimeslotViewModel boundItem;
             private javafx.beans.property.ObjectProperty<Integer> boundPenalty;
             private final Label timeslot = new Label();
             private final Spinner<Integer> itemImportance = new Spinner<>();
-            private final HBox row = new HBox(12, timeslot, new Label("Importance"), itemImportance);
+            private final HBox row = new HBox(12, timeslot, importanceLbl, itemImportance);
 
             {
                 row.setAlignment(Pos.CENTER_LEFT);
                 itemImportance.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 10, 10));
                 itemImportance.setEditable(true);
                 itemImportance.setPrefWidth(85);
-                itemImportance.setAccessibleText("Importance of teacher unavailability, from 0 to 10");
+                itemImportance.accessibleTextProperty()
+                        .bind(languageService.text("constraints.card.teachers.blocked.importance.accessible-text"));
             }
 
             @Override
@@ -534,7 +526,7 @@ public class ConstraintsView implements ViewProvider {
                     setGraphic(null);
                 } else {
                     setText(null);
-                    timeslot.setText(item.getDayOfWeek() + " " + item.getStartTime());
+                    timeslot.textProperty().bind(languageService.dayOfWeek(item.getDayOfWeek(), item.getStartTime()));
                     itemImportance.getValueFactory().setValue(item.getPenalty());
                     boundPenalty = item.penaltyProperty().asObject();
                     itemImportance.getValueFactory().valueProperty().bindBidirectional(boundPenalty);
@@ -560,7 +552,8 @@ public class ConstraintsView implements ViewProvider {
         scenarioViewModel.teachers().addListener(new javafx.beans.WeakInvalidationListener(teachersChanged));
         showSelectedTeacher.run();
 
-        Button removeBlock = new Button("Remove Selected");
+        Button removeBlock = new Button();
+        removeBlock.textProperty().bind(languageService.text("constraints.card.teachers.blocked.button.remove"));
         removeBlock.getStyleClass().add("ghost-button");
         removeBlock.disableProperty().bind(blockedList.getSelectionModel().selectedItemProperty().isNull());
         removeBlock.setOnAction(e -> {
@@ -571,7 +564,7 @@ public class ConstraintsView implements ViewProvider {
         });
 
         card.getChildren().addAll(title, subtitle, form,
-                new InfoLabel("10 marks a high priority and 0 a low priority. The score is saved with the scenario."),
+                new InfoLabel().textProperty(languageService.text("constraints.card.teachers.importance.info")),
                 blockedList, removeBlock);
         return card;
     }
@@ -597,12 +590,14 @@ public class ConstraintsView implements ViewProvider {
     }
 
     private void updateValidation() {
-        List<ValidationIssue> issues = ScenarioValidator.validate(scenarioViewModel);
-        validationBanner.setIssues(issues);
+        if (scenarioValidator != null) {
+            List<ValidationIssue> issues = scenarioValidator.validate(scenarioViewModel);
+            validationBanner.setIssues(issues);
+        }
     }
 
     private boolean hasErrors(ScenarioViewModel vm) {
-        return ScenarioValidator.validate(vm).stream()
+        return scenarioValidator.validate(vm).stream()
                 .anyMatch(i -> i.severity() == ValidationSeverity.ERROR);
     }
 

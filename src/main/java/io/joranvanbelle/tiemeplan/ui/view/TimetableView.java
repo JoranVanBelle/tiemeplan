@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.ui.view;
 import io.joranvanbelle.tiemeplan.backtrack.BacktrackResult;
 import io.joranvanbelle.tiemeplan.backtrack.ClassSchedule;
 import io.joranvanbelle.tiemeplan.backtrack.ScheduledCourse;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.export.ExportException;
 import io.joranvanbelle.tiemeplan.service.export.ExportFileNames;
 import io.joranvanbelle.tiemeplan.service.export.ExportResult;
@@ -16,6 +17,7 @@ import io.joranvanbelle.tiemeplan.ui.navigation.NavigationService;
 import io.joranvanbelle.tiemeplan.ui.navigation.Screen;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.variables.Classroom;
+import io.joranvanbelle.tiemeplan.variables.StudentGroup;
 import io.joranvanbelle.tiemeplan.variables.Timeslot;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
 
@@ -30,6 +32,8 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.prefs.Preferences;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.StringBinding;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -57,6 +61,7 @@ public class TimetableView implements ViewProvider {
     private final ExportService exportService;
     private final Supplier<ExportTheme> exportThemeSupplier;
     private final Preferences preferences = Preferences.userNodeForPackage(TimetableView.class);
+    private final LanguageService languageService;
 
     private Button exportButton;
     private Label statusLabel;
@@ -64,25 +69,19 @@ public class TimetableView implements ViewProvider {
     private Button cancelExportButton;
     private Task<ExportResult> activeTask;
 
-    public TimetableView() {
-        this(null, new ScenarioViewModel(), () -> null, new ExportService(), () -> ExportTheme.LIGHT);
-    }
-
-    public TimetableView(NavigationService navigationService) {
-        this(navigationService, new ScenarioViewModel(), () -> null, new ExportService(), () -> ExportTheme.LIGHT);
-    }
-
     public TimetableView(
             NavigationService navigationService,
             ScenarioViewModel scenarioViewModel,
             Supplier<BacktrackResult> resultSupplier,
             ExportService exportService,
-            Supplier<ExportTheme> exportThemeSupplier) {
+            Supplier<ExportTheme> exportThemeSupplier,
+            LanguageService languageService) {
         this.navigationService = navigationService;
         this.scenarioViewModel = scenarioViewModel;
         this.resultSupplier = resultSupplier;
         this.exportService = exportService;
         this.exportThemeSupplier = exportThemeSupplier;
+        this.languageService = languageService;
     }
 
     @Override
@@ -94,19 +93,25 @@ public class TimetableView implements ViewProvider {
 
         VBox headerText = new VBox(4);
         headerText.getStyleClass().add("screen-header");
-        Label titleLabel = new Label("Timetable");
+        Label titleLabel = new Label();
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label("Scheduled courses by timeslot and classroom.");
+        titleLabel.textProperty().bind(languageService.text("timetable.title"));
+        Label subtitleLabel = new Label();
         subtitleLabel.getStyleClass().add("screen-subtitle");
+        subtitleLabel.textProperty().bind(languageService.text("timetable.subtitle"));
         headerText.getChildren().addAll(titleLabel, subtitleLabel);
 
         BacktrackResult result = resultSupplier.get();
         switch (result) {
             case BacktrackResult.Success(ClassSchedule solution) -> {
-                exportButton = new Button("Export");
+                exportButton = new Button();
                 exportButton.getStyleClass().add("primary-button");
-                exportButton.setTooltip(new Tooltip("Export the timetable as PDF, CSV, or PNG."));
-                exportButton.setAccessibleText("Export timetable");
+                exportButton.textProperty().bind(languageService.text("timetable.button.export"));
+                var exportBtnTooltip = new Tooltip();
+                exportBtnTooltip.textProperty().bind(languageService.text("timetable.button.export.tooltip"));
+                exportButton.setTooltip(exportBtnTooltip);
+                exportButton.accessibleTextProperty()
+                        .bind(languageService.text("timetable.button.export.accessible-text"));
                 exportButton.setOnAction(_ -> openExportDialog(solution));
                 root.getChildren().addAll(headerWithAction(headerText, exportButton), createStatusRow(),
                         createGrid(solution));
@@ -153,7 +158,8 @@ public class TimetableView implements ViewProvider {
         progressIndicator.setVisible(false);
         progressIndicator.setManaged(false);
 
-        cancelExportButton = new Button("Cancel export");
+        cancelExportButton = new Button();
+        cancelExportButton.textProperty().bind(languageService.text("timetable.button.cancel-export"));
         cancelExportButton.getStyleClass().add("ghost-button");
         cancelExportButton.setVisible(false);
         cancelExportButton.setManaged(false);
@@ -169,27 +175,31 @@ public class TimetableView implements ViewProvider {
     }
 
     private VBox noSolutionCard() {
-        return card("No solution found",
-                "The solver could not find a valid timetable for the current setup. Check constraints and available timeslots/classrooms.",
+        return card(languageService.text("timetable.no-solution.title"),
+                languageService.text("timetable.no-solution.message"),
                 true);
     }
 
     private VBox cancelledCard() {
-        return card("Solving cancelled", "The solving process was cancelled.", false);
+        return card(languageService.text("timetable.canceled.title"),
+                languageService.text("timetable.canceled.message"),
+                false);
     }
 
     private VBox noTimetableCard() {
-        return card("No timetable yet",
-                "Configure your scenario in Setup and Courses, then run Solve from the Constraints screen.",
+        return card(languageService.text("timetable.no-timetable.title"),
+                languageService.text("timetable.no-timetable.message"),
                 true);
     }
 
-    private VBox card(String title, String message, boolean withNavigationActions) {
-        VBox card = new VBox(12);
+    private VBox card(StringBinding titleBinding, StringBinding messageBinding, boolean withNavigationActions) {
+        var card = new VBox(12);
         card.getStyleClass().add("card");
-        Label titleLabel = new Label(title);
+        var titleLabel = new Label();
+        titleLabel.textProperty().bind(titleBinding);
         titleLabel.getStyleClass().add("card-title");
-        Label messageLabel = new Label(message);
+        var messageLabel = new Label();
+        messageLabel.textProperty().bind(messageBinding);
         messageLabel.getStyleClass().add("card-subtitle");
         messageLabel.setWrapText(true);
         card.getChildren().addAll(titleLabel, messageLabel);
@@ -200,16 +210,19 @@ public class TimetableView implements ViewProvider {
     }
 
     private HBox navigationActions() {
-        HBox actions = new HBox(10);
-        Button setup = new Button("Go to Setup");
+        var actions = new HBox(10);
+        var setup = new Button();
+        setup.textProperty().bind(languageService.text("timetable.button.navigation.setup"));
         setup.getStyleClass().add("secondary-button");
-        setup.setOnAction(e -> navigate(Screen.SETUP));
-        Button courses = new Button("Go to Courses");
+        setup.setOnAction(_ -> navigate(Screen.SETUP));
+        var courses = new Button();
+        courses.textProperty().bind(languageService.text("timetable.button.navigation.courses"));
         courses.getStyleClass().add("secondary-button");
-        courses.setOnAction(e -> navigate(Screen.COURSES));
-        Button constraints = new Button("Go to Constraints");
+        courses.setOnAction(_ -> navigate(Screen.COURSES));
+        var constraints = new Button();
+        constraints.textProperty().bind(languageService.text("timetable.button.navigation.constraints"));
         constraints.getStyleClass().add("primary-button");
-        constraints.setOnAction(e -> navigate(Screen.CONSTRAINTS));
+        constraints.setOnAction(_ -> navigate(Screen.CONSTRAINTS));
         actions.getChildren().addAll(setup, courses, constraints);
         return actions;
     }
@@ -230,7 +243,9 @@ public class TimetableView implements ViewProvider {
         grid.setHgap(8);
         grid.setVgap(8);
 
-        grid.add(new Label("Timeslot"), 0, 0);
+        var timeslotLbl = new Label();
+        timeslotLbl.textProperty().bind(languageService.text("timetable.result.column.timeslot"));
+        grid.add(timeslotLbl, 0, 0);
         for (int c = 0; c < classrooms.size(); c++) {
             Label cl = new Label(classrooms.get(c).name());
             cl.getStyleClass().add("card-title");
@@ -271,7 +286,7 @@ public class TimetableView implements ViewProvider {
                 Label teacher = new Label(sc.course().teacher().value());
                 teacher.getStyleClass().add("timetable-teacher");
                 String groups = sc.course().studentGroups().stream()
-                        .map(g -> g.value())
+                        .map(StudentGroup::value)
                         .reduce((a, b) -> a + ", " + b)
                         .orElse("");
                 if (!groups.isEmpty()) {
@@ -306,7 +321,7 @@ public class TimetableView implements ViewProvider {
 
     private Path chooseTarget(TimetableExportRequest request) {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Export timetable");
+        chooser.titleProperty().bind(languageService.text("timetable.result.export"));
         chooser.setInitialFileName(ExportFileNames.suggest(request, Instant.now(), ZoneId.systemDefault()));
         chooser.getExtensionFilters().add(extensionFilter(request));
         String lastDirectory = preferences.get(LAST_DIRECTORY_KEY, null);
@@ -332,17 +347,19 @@ public class TimetableView implements ViewProvider {
 
     private FileChooser.ExtensionFilter extensionFilter(TimetableExportRequest request) {
         return switch (request.format()) {
-            case PDF -> new FileChooser.ExtensionFilter("PDF files", "*.pdf");
-            case CSV -> new FileChooser.ExtensionFilter("CSV files", "*.csv");
+            case PDF -> new FileChooser.ExtensionFilter(languageService.string("timetable.result.export.pdf"), "*.pdf");
+            case CSV -> new FileChooser.ExtensionFilter(languageService.string("timetable.result.export.csv"), "*.csv");
             case PNG -> request.isBulkPng()
-                    ? new FileChooser.ExtensionFilter("ZIP archives", "*.zip")
-                    : new FileChooser.ExtensionFilter("PNG images", "*.png");
+                    ? new FileChooser.ExtensionFilter(languageService.string("timetable.result.export.zip"), "*.zip")
+                    : new FileChooser.ExtensionFilter(languageService.string("timetable.result.export.png"), "*.png");
         };
     }
 
     private boolean confirmOverwrite(Path target) {
-        return Dialogs.confirm(window(), "Replace file?", "A file with this name already exists.",
-                target.getFileName() + " will be replaced.");
+        return Dialogs.confirm(window(),
+                languageService.text("timetable.export.overwrite.title"),
+                languageService.text("timetable.export.overwrite.header"),
+                languageService.text("timetable.export.overwrite.message", target.getFileName()));
     }
 
     private void startExport(
@@ -358,7 +375,7 @@ public class TimetableView implements ViewProvider {
 
         exportButton.setDisable(true);
         statusLabel.getStyleClass().removeAll("export-status-success", "export-status-error");
-        statusLabel.setText("Preparing export...");
+        statusLabel.textProperty().bind(languageService.text("timetable.result.export.preparing"));
         statusLabel.setVisible(true);
         statusLabel.setManaged(true);
         progressIndicator.setVisible(true);
@@ -367,25 +384,26 @@ public class TimetableView implements ViewProvider {
         cancelExportButton.setVisible(true);
         cancelExportButton.setManaged(true);
 
-        task.messageProperty().addListener((observable, oldValue, newValue) -> {
+        task.messageProperty().addListener((_, _, newValue) -> {
             if (newValue != null && !newValue.isBlank()) {
                 statusLabel.setText(newValue);
             }
         });
-        task.setOnSucceeded(event -> {
+        task.setOnSucceeded(_ -> {
             ExportResult result = task.getValue();
-            statusLabel.setText("Saved " + result.path().getFileName());
+            statusLabel.textProperty()
+                    .bind(languageService.text("timetable.result.export.saved", result.path().getFileName()));
             statusLabel.getStyleClass().add("export-status-success");
             finishExport();
         });
-        task.setOnCancelled(event -> {
-            statusLabel.setText("Export cancelled.");
+        task.setOnCancelled(_ -> {
+            statusLabel.textProperty().bind(languageService.text("timetable.result.export.canceled"));
             finishExport();
         });
-        task.setOnFailed(event -> {
+        task.setOnFailed(_ -> {
             Throwable error = task.getException();
-            String message = userMessage(error);
-            statusLabel.setText("Export failed: " + message);
+            var message = userMessage(error);
+            statusLabel.textProperty().bind(languageService.text("timetable.result.export.failed", message));
             statusLabel.getStyleClass().add("export-status-error");
             finishExport();
             showExportError(message);
@@ -407,22 +425,23 @@ public class TimetableView implements ViewProvider {
         activeTask = null;
     }
 
-    private String userMessage(Throwable error) {
+    private StringBinding userMessage(Throwable error) {
         if (error == null) {
-            return "Unknown error.";
+            return languageService.text("general.unknown-error");
         }
         if (error instanceof ExportException && error.getMessage() != null) {
-            return error.getMessage();
+            return Bindings.createStringBinding(error::getMessage);
         }
         String message = error.getMessage();
         if (message == null || message.isBlank()) {
-            return "The export could not be written.";
+            return languageService.text("timetable.result.export.could-not-be-written");
         }
-        return message;
+        return Bindings.createStringBinding(() -> message);
     }
 
-    private void showExportError(String message) {
-        Dialogs.error(window(), "Export failed", message);
+    private void showExportError(StringBinding message) {
+        Dialogs.error(window(),
+                languageService.text("timetable.result.export.failed"), message);
     }
 
     private void abortExport() {

@@ -1,6 +1,7 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
 import io.joranvanbelle.tiemeplan.model.ScenarioDto;
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
+import javafx.beans.binding.StringBinding;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -34,10 +36,14 @@ public class ScenarioManagerView implements ViewProvider {
     private VBox root;
     private Label statusLabel;
     private Task<?> activeTask;
+    private final LanguageService languageService;
 
-    public ScenarioManagerView(ScenarioViewModel viewModel, ScenarioPersistenceService persistenceService) {
+    public ScenarioManagerView(ScenarioViewModel viewModel,
+            ScenarioPersistenceService persistenceService,
+            LanguageService languageService) {
         this.viewModel = viewModel;
         this.persistenceService = persistenceService;
+        this.languageService = languageService;
     }
 
     @Override
@@ -48,11 +54,13 @@ public class ScenarioManagerView implements ViewProvider {
         root.getStyleClass().add("screen");
         root.setPadding(new Insets(32));
 
-        VBox header = new VBox(6);
+        var header = new VBox(6);
         header.getStyleClass().add("screen-header");
-        Label titleLabel = new Label("Scenario");
+        var titleLabel = new Label();
+        titleLabel.textProperty().bind(languageService.text("scenario.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label("Import and export scenario data as JSON or YAML.");
+        var subtitleLabel = new Label();
+        subtitleLabel.textProperty().bind(languageService.text("scenario.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
 
@@ -61,29 +69,45 @@ public class ScenarioManagerView implements ViewProvider {
         statusLabel.setVisible(false);
         statusLabel.setManaged(false);
 
-        VBox exportCard = new VBox(12);
+        var exportCard = new VBox(12);
         exportCard.getStyleClass().add("card");
-        Label exportTitle = new Label("Export");
+        var exportTitle = new Label();
+        exportTitle.textProperty().bind(languageService.text("scenario.export.title"));
         exportTitle.getStyleClass().add("card-title");
-        Label exportSub = new Label("Save current scenario to a file.");
+        var exportSub = new Label();
+        exportSub.textProperty().bind(languageService.text("scenario.export.subtitle"));
         exportSub.getStyleClass().add("card-subtitle");
-        HBox exportActions = new HBox(10);
+        var exportActions = new HBox(10);
         exportActions.setAlignment(Pos.CENTER_LEFT);
-        Button exportJson = createButton("Export JSON", "primary-button", () -> exportScenario(true));
-        Button exportYaml = createButton("Export YAML", "secondary-button", () -> exportScenario(false));
+        var exportJson = createButton(
+                languageService.text("scenario.button.export.json"),
+                "primary-button",
+                () -> exportScenario(true));
+        var exportYaml = createButton(
+                languageService.text("scenario.button.export.yaml"),
+                "secondary-button",
+                () -> exportScenario(false));
         exportActions.getChildren().addAll(exportJson, exportYaml);
         exportCard.getChildren().addAll(exportTitle, exportSub, exportActions);
 
-        VBox importCard = new VBox(12);
+        var importCard = new VBox(12);
         importCard.getStyleClass().add("card");
-        Label importTitle = new Label("Import");
+        var importTitle = new Label();
+        importTitle.textProperty().bind(languageService.text("scenario.import.title"));
         importTitle.getStyleClass().add("card-title");
-        Label importSub = new Label("Load a scenario from JSON or YAML.");
+        var importSub = new Label();
+        importSub.textProperty().bind(languageService.text("scenario.import.subtitle"));
         importSub.getStyleClass().add("card-subtitle");
-        HBox importActions = new HBox(10);
+        var importActions = new HBox(10);
         importActions.setAlignment(Pos.CENTER_LEFT);
-        Button importJson = createButton("Import JSON", "primary-button", () -> importScenario(true));
-        Button importYaml = createButton("Import YAML", "secondary-button", () -> importScenario(false));
+        var importJson = createButton(
+                languageService.text("scenario.button.import.json"),
+                "primary-button",
+                () -> importScenario(true));
+        var importYaml = createButton(
+                languageService.text("scenario.button.import.yaml"),
+                "secondary-button",
+                () -> importScenario(false));
         importActions.getChildren().addAll(importJson, importYaml);
         importCard.getChildren().addAll(importTitle, importSub, importActions);
 
@@ -91,10 +115,11 @@ public class ScenarioManagerView implements ViewProvider {
         return root;
     }
 
-    private Button createButton(String text, String styleClass, Runnable action) {
-        Button button = new Button(text);
+    private Button createButton(StringBinding StringBinding, String styleClass, Runnable action) {
+        Button button = new Button();
+        button.textProperty().bind(StringBinding);
         button.getStyleClass().add(styleClass);
-        button.setOnAction(event -> action.run());
+        button.setOnAction(_ -> action.run());
         actionButtons.add(button);
         return button;
     }
@@ -105,15 +130,21 @@ public class ScenarioManagerView implements ViewProvider {
             return;
         }
         ScenarioDto dto = viewModel.toDto();
-        runTask("Exporting scenario...", () -> {
+        runTask(languageService.text("scenario.export.running"), () -> {
             if (json) {
                 persistenceService.saveJson(dto, file);
             } else {
                 persistenceService.saveYaml(dto, file);
             }
             return null;
-        }, ignored -> Dialogs.info(owner(), "Export successful", "Scenario saved to " + file.getName()),
-                error -> Dialogs.error(owner(), "Export failed", Dialogs.messageOf(error)));
+        }, ignored -> Dialogs.info(owner(),
+                languageService.text("scenario.export.success"),
+                languageService.text("scenario.export.filename", file.getName())),
+                error -> {
+                    LOGGER.error(languageService.string("scenario.export.failure"), error);
+                    Dialogs.error(owner(), languageService.text("scenario.export.failure"),
+                            Dialogs.textOf(error, languageService));
+                });
     }
 
     private void importScenario(boolean json) {
@@ -121,23 +152,26 @@ public class ScenarioManagerView implements ViewProvider {
         if (file == null) {
             return;
         }
-        runTask("Importing scenario...", () -> json ? persistenceService.readJson(file)
+        runTask(languageService.text("scenario.import.running"), () -> json ? persistenceService.readJson(file)
                 : persistenceService.readYaml(file), dto -> {
                     viewModel.loadFrom(dto);
-                    Dialogs.info(owner(), "Import successful", "Scenario loaded from " + file.getName());
+                    Dialogs.info(owner(),
+                            languageService.text("scenario.import.success"),
+                            languageService.text("scenario.import.filename", file.getName()));
                 }, error -> {
-                    LOGGER.error("Import failed", error);
-                    Dialogs.error(owner(), "Import failed", Dialogs.messageOf(error));
+                    LOGGER.error(languageService.string("scenario.import.failure"), error);
+                    Dialogs.error(owner(), languageService.text("scenario.import.failure"),
+                            Dialogs.textOf(error, languageService));
                 });
     }
 
     private <T> void runTask(
-            String message,
+            StringBinding message,
             Callable<T> work,
             Consumer<T> onSuccess,
             Consumer<Throwable> onFailure) {
         setBusy(true);
-        statusLabel.setText(message);
+        statusLabel.textProperty().bind(message);
         Task<T> task = new Task<>() {
             @Override
             protected T call() throws Exception {
@@ -145,15 +179,15 @@ public class ScenarioManagerView implements ViewProvider {
             }
         };
         activeTask = task;
-        task.setOnSucceeded(event -> {
+        task.setOnSucceeded(_ -> {
             finishTask();
             onSuccess.accept(task.getValue());
         });
-        task.setOnFailed(event -> {
+        task.setOnFailed(_ -> {
             finishTask();
             onFailure.accept(task.getException());
         });
-        task.setOnCancelled(event -> finishTask());
+        task.setOnCancelled(_ -> finishTask());
         Thread thread = new Thread(task, "scenario-io");
         thread.setDaemon(true);
         thread.start();
@@ -187,18 +221,28 @@ public class ScenarioManagerView implements ViewProvider {
 
     private File chooseSaveFile(boolean json) {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle(json ? "Export Scenario (JSON)" : "Export Scenario (YAML)");
+        chooser.titleProperty().bind(json ? languageService.text("scenario.export.file-chooser.json")
+                : languageService.text("scenario.export.file-chooser.yaml"));
+
         chooser.setInitialFileName(json ? "tiemeplan-scenario.json" : "tiemeplan-scenario.yaml");
+
         chooser.getExtensionFilters().add(json
-                ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
-                : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
+                ? new FileChooser.ExtensionFilter(
+                        languageService.string("scenario.export.file-chooser.extension.json"),
+                        "*.json")
+                : new FileChooser.ExtensionFilter(
+                        languageService.string("scenario.export.file-chooser.extension.yaml"),
+                        "*.yaml", "*.yml"));
+
         File file = chooser.showSaveDialog(owner());
         if (file == null) {
             return null;
         }
         File target = ensureExtension(file, json ? ".json" : ".yaml");
-        if (Files.exists(target.toPath()) && !Dialogs.confirm(owner(), "Replace file?",
-                "A file with this name already exists.", target.getName() + " will be replaced.")) {
+        if (Files.exists(target.toPath()) && !Dialogs.confirm(owner(),
+                languageService.text("scenario.export.overwrite.title"),
+                languageService.text("scenario.export.overwrite.header"),
+                languageService.text("scenario.export.overwrite.message", target.getName()))) {
             return null;
         }
         return target;
@@ -207,9 +251,15 @@ public class ScenarioManagerView implements ViewProvider {
     private File chooseOpenFile(boolean json) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(json ? "Import Scenario (JSON)" : "Import Scenario (YAML)");
+        chooser.titleProperty().bind(json ? languageService.text("scenario.import.file-chooser.json")
+                : languageService.text("scenario.import.file-chooser.yaml"));
         chooser.getExtensionFilters().add(json
-                ? new FileChooser.ExtensionFilter("JSON Files", "*.json")
-                : new FileChooser.ExtensionFilter("YAML Files", "*.yaml", "*.yml"));
+                ? new FileChooser.ExtensionFilter(
+                        languageService.string("scenario.import.file-chooser.extension.json"),
+                        "*.json")
+                : new FileChooser.ExtensionFilter(
+                        languageService.string("scenario.import.file-chooser.extension.yaml"),
+                        "*.yaml", "*.yml"));
         return chooser.showOpenDialog(owner());
     }
 

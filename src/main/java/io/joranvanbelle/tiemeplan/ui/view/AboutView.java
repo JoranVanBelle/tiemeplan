@@ -1,9 +1,11 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
+import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.util.AppInfo;
 
 import java.util.function.Consumer;
+import javafx.beans.binding.StringBinding;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -21,9 +23,11 @@ import javafx.scene.layout.VBox;
 
 public class AboutView implements ViewProvider {
     private final Consumer<String> linkOpener;
+    private final LanguageService languageService;
 
-    public AboutView(Consumer<String> linkOpener) {
+    public AboutView(Consumer<String> linkOpener, LanguageService languageService) {
         this.linkOpener = linkOpener;
+        this.languageService = languageService;
     }
 
     @Override
@@ -47,19 +51,22 @@ public class AboutView implements ViewProvider {
         VBox header = new VBox(6);
         header.getStyleClass().add("screen-header");
 
-        Label logo = new Label("T");
+        Label logo = new Label();
+        logo.textProperty().bind(languageService.text("about.logo"));
         logo.getStyleClass().add("about-logo");
-        logo.setAccessibleText("Tiemeplan logo");
+        logo.accessibleTextProperty().bind(languageService.text("about.logo.accessible-text"));
 
         Label appName = new Label(AppInfo.getName()); // todo - create components for all `new Label()'s`
         appName.getStyleClass().add("screen-title");
         Label versionPill = new Label("v " + AppInfo.getVersion());
         versionPill.getStyleClass().add("version-pill");
-        versionPill.setAccessibleText("Application version " + AppInfo.getVersion());
+        versionPill.accessibleTextProperty()
+                .bind(languageService.text("about.application-version", AppInfo.getVersion()));
         HBox nameRow = new HBox(10, appName, versionPill);
         nameRow.setAlignment(Pos.CENTER_LEFT);
 
-        Label appDescription = new Label(AppInfo.getDescription());
+        Label appDescription = new Label();
+        appDescription.textProperty().bind(languageService.text("about.application-description"));
         appDescription.getStyleClass().add("screen-subtitle");
 
         header.getChildren().addAll(nameRow, appDescription);
@@ -73,7 +80,8 @@ public class AboutView implements ViewProvider {
     private Node createSystemSection() {
         VBox section = new VBox(10);
 
-        Label sectionTitle = new Label("System");
+        Label sectionTitle = new Label();
+        sectionTitle.textProperty().bind(languageService.text("about.system-section.title"));
         sectionTitle.getStyleClass().add("about-section-title");
 
         GridPane rows = new GridPane();
@@ -81,25 +89,27 @@ public class AboutView implements ViewProvider {
         rows.setVgap(6);
         addSystemRow(rows, 0, "Java", String.valueOf(AppInfo.getJavaVersion()));
         addSystemRow(rows, 1, "JavaFX", AppInfo.getJavaFxVersion());
-        addSystemRow(rows, 2, "Platform", AppInfo.getPlatform());
+        addSystemRow(rows, 2, languageService.text("about.system-section.platform"), AppInfo.getPlatform());
 
         section.getChildren().addAll(sectionTitle, rows);
         return section;
     }
 
     private Node createLicenseSection() {
-        VBox section = new VBox(10);
+        var section = new VBox(10);
 
-        Label sectionTitle = new Label("License");
+        var sectionTitle = new Label();
+        sectionTitle.textProperty().bind(languageService.text("about.license-section.title"));
         sectionTitle.getStyleClass().add("about-section-title");
 
-        HBox row = new HBox(8);
+        var row = new HBox(8);
         row.setAlignment(Pos.CENTER_LEFT);
-        Label licenseLabel = new Label("Released under the");
+        var licenseLabel = new Label();
+        licenseLabel.textProperty().bind(languageService.text("about.license-section.released-under"));
         licenseLabel.getStyleClass().add("about-row-value");
-        Hyperlink licenseLink = new Hyperlink(AppInfo.getLicense());
+        var licenseLink = new Hyperlink(AppInfo.getLicense());
         licenseLink.getStyleClass().add("about-link");
-        licenseLink.setOnAction(event -> openLink(AppInfo.getLicenseUrl()));
+        licenseLink.setOnAction(_ -> openLink(AppInfo.getLicenseUrl()));
         row.getChildren().addAll(licenseLabel, licenseLink);
 
         section.getChildren().addAll(sectionTitle, row);
@@ -107,20 +117,22 @@ public class AboutView implements ViewProvider {
     }
 
     private Node createFooter() {
-        VBox footer = new VBox(10);
+        var footer = new VBox(10);
 
-        Label copyright = new Label("© " + AppInfo.getCopyrightYear() + " " + AppInfo.getVendor());
+        var copyright = new Label("© " + AppInfo.getCopyrightYear() + " " + AppInfo.getVendor());
         copyright.getStyleClass().add("about-copyright");
 
-        HBox actions = new HBox(16);
+        var actions = new HBox(16);
         actions.setAlignment(Pos.CENTER_LEFT);
-        Hyperlink reportIssue = new Hyperlink("Report an Issue");
+        var reportIssue = new Hyperlink();
+        reportIssue.textProperty().bind(languageService.text("about.footer.report-issue"));
         reportIssue.getStyleClass().add("about-link");
-        reportIssue.setOnAction(event -> openLink(AppInfo.getIssuesUrl()));
-        Button copyDiagnostics = new Button("Copy Diagnostics");
+        reportIssue.setOnAction(_ -> openLink(AppInfo.getIssuesUrl()));
+        var copyDiagnostics = new Button();
+        copyDiagnostics.textProperty().bind(languageService.text("about.footer.copy-diagnostics"));
         copyDiagnostics.getStyleClass().add("ghost-button");
-        copyDiagnostics.setOnAction(event -> copyDiagnostics());
-        Region spacer = new Region();
+        copyDiagnostics.setOnAction(_ -> copyDiagnostics());
+        var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         actions.getChildren().addAll(reportIssue, spacer, copyDiagnostics);
 
@@ -136,6 +148,15 @@ public class AboutView implements ViewProvider {
         rows.addRow(rowIndex, rowLabel, rowValue);
     }
 
+    private void addSystemRow(GridPane rows, int rowIndex, StringBinding label, String value) {
+        Label rowLabel = new Label();
+        rowLabel.textProperty().bind(label);
+        rowLabel.getStyleClass().add("about-row-label");
+        Label rowValue = new Label(value);
+        rowValue.getStyleClass().add("about-row-value");
+        rows.addRow(rowIndex, rowLabel, rowValue);
+    }
+
     private void openLink(String url) {
         if (url != null && !url.isBlank()) {
             linkOpener.accept(url);
@@ -143,7 +164,7 @@ public class AboutView implements ViewProvider {
     }
 
     private void copyDiagnostics() {
-        ClipboardContent content = new ClipboardContent();
+        var content = new ClipboardContent();
         content.putString(AppInfo.diagnostics());
         Clipboard.getSystemClipboard().setContent(content);
     }

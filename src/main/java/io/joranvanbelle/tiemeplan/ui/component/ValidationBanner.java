@@ -64,15 +64,16 @@ public class ValidationBanner extends VBox {
         row.getStyleClass().add(styleClass);
         Label code = new Label(issue.code());
         code.getStyleClass().add("validation-code");
-        Label message = new Label(issue.message());
+        Label message = new Label();
+        message.textProperty().bind(issue.message());
         message.getStyleClass().add("validation-message");
         message.setWrapText(true);
         row.getChildren().addAll(code, message);
         if (onIssueClick != null) {
             row.setFocusTraversable(true);
             row.setAccessibleRole(AccessibleRole.BUTTON);
-            row.setAccessibleText(issue.code() + ": " + issue.message());
-            row.setOnMouseClicked(e -> onIssueClick.accept(issue));
+            row.accessibleTextProperty().bind(issue.message());
+            row.setOnMouseClicked(_ -> onIssueClick.accept(issue));
             row.setOnKeyPressed(e -> {
                 if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
                     onIssueClick.accept(issue);

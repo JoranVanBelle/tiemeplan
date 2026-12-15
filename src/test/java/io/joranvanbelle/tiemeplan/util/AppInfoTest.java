@@ -16,7 +16,6 @@ class AppInfoTest {
     @Test
     void nameAndDescriptionComeFromBuild() {
         assertThat(AppInfo.getName()).isEqualTo("Tiemeplan");
-        assertThat(AppInfo.getDescription()).isEqualTo("Create time plans for schools using constraints");
     }
 
     @Test

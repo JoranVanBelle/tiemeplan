@@ -18,6 +18,7 @@ public class NavigationService {
         providers.put(screen, provider);
     }
 
+    // todo - update nav bar
     public void navigateTo(Screen screen) {
         var provider = providers.get(screen);
         if (provider == null) {

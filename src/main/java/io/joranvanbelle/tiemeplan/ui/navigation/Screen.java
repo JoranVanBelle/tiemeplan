@@ -1,12 +1,12 @@
 package io.joranvanbelle.tiemeplan.ui.navigation;
 
 public enum Screen {
-    SETUP("Setup"),
-    COURSES("Courses"),
-    CONSTRAINTS("Constraints"),
-    TIMETABLE("Timetable"),
-    SCENARIO("Scenario"),
-    ABOUT("About");
+    SETUP("navbar.setup"),
+    COURSES("navbar.courses"),
+    CONSTRAINTS("navbar.constraints"),
+    TIMETABLE("navbar.timetable"),
+    SCENARIO("navbar.scenario"),
+    ABOUT("navbar.about");
 
     private final String title;
 

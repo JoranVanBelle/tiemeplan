@@ -4,6 +4,7 @@ import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import javafx.beans.binding.StringBinding;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
@@ -26,10 +27,11 @@ import javafx.scene.layout.VBox;
 public class NamedSizeTableSection<T> extends VBox {
 
     public NamedSizeTableSection(
-            String addLabel,
-            String namePrompt,
-            String existingLabel,
-            String sizeLabel,
+            StringBinding nameBinding,
+            StringBinding addLabelBinding,
+            StringBinding namePromptBinding,
+            StringBinding existingLabelBinding,
+            StringBinding sizeLabelBinding,
             int minSize,
             int maxSize,
             int defaultSize,
@@ -37,8 +39,10 @@ public class NamedSizeTableSection<T> extends VBox {
             Function<T, StringProperty> nameProperty,
             Function<T, IntegerProperty> sizeProperty,
             BiFunction<String, Integer, T> factory,
-            String duplicateTitle,
-            String duplicateMessage) {
+            StringBinding duplicateTitleBinding,
+            StringBinding duplicateMessageBinding,
+            StringBinding removeSelectedBinding,
+            StringBinding emptyTableBinding) {
         setSpacing(10);
         setPadding(new Insets(8));
 
@@ -51,19 +55,23 @@ public class NamedSizeTableSection<T> extends VBox {
         form.getColumnConstraints().addAll(c1, c2);
 
         TextField nameField = new TextField();
-        nameField.setPromptText(namePrompt);
+        nameField.promptTextProperty().bind(namePromptBinding);
         Spinner<Integer> sizeSpinner = new Spinner<>(minSize, maxSize, defaultSize);
         sizeSpinner.setEditable(true);
         sizeSpinner.setPrefWidth(120);
 
-        form.add(new Label("Name"), 0, 0);
+        Label nameLabel = new Label();
+        nameLabel.textProperty().bind(nameBinding);
+        form.add(nameLabel, 0, 0);
         form.add(nameField, 1, 0);
-        form.add(new Label(sizeLabel), 0, 1);
+        var sizeLabel = new Label();
+        form.add(sizeLabel, 0, 1);
         form.add(sizeSpinner, 1, 1);
 
-        Button addBtn = new Button(addLabel);
+        Button addBtn = new Button();
+        addBtn.textProperty().bind(addLabelBinding);
         addBtn.getStyleClass().add("secondary-button");
-        addBtn.setOnAction(e -> {
+        addBtn.setOnAction(_ -> {
             String value = nameField.getText();
             if (value == null || value.trim().isEmpty()) {
                 return;
@@ -73,7 +81,7 @@ public class NamedSizeTableSection<T> extends VBox {
                     .anyMatch(item -> nameProperty.apply(item).get() != null
                             && nameProperty.apply(item).get().equalsIgnoreCase(trimmed));
             if (exists) {
-                Dialogs.warning(duplicateTitle, duplicateMessage);
+                Dialogs.warning(duplicateTitleBinding, duplicateMessageBinding);
                 nameField.requestFocus();
                 nameField.selectAll();
                 return;
@@ -87,13 +95,17 @@ public class NamedSizeTableSection<T> extends VBox {
         formActions.setAlignment(Pos.CENTER_RIGHT);
 
         TableView<T> table = new TableView<>(items);
+        var emptyLabel = new Label();
+        emptyLabel.textProperty().bind(emptyTableBinding);
+        table.setPlaceholder(emptyLabel);
         table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
         table.setEditable(true);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         table.setPrefHeight(200);
         table.setMinHeight(160);
 
-        TableColumn<T, String> nameCol = new TableColumn<>("Name");
+        TableColumn<T, String> nameCol = new TableColumn<>();
+        nameCol.textProperty().bind(nameBinding);
         nameCol.setCellValueFactory(c -> nameProperty.apply(c.getValue()));
         nameCol.setCellFactory(TextFieldTableCell.forTableColumn());
         nameCol.setOnEditCommit(event -> {
@@ -108,14 +120,14 @@ public class NamedSizeTableSection<T> extends VBox {
                             && nameProperty.apply(other).get() != null
                             && nameProperty.apply(other).get().equalsIgnoreCase(newName));
             if (exists) {
-                Dialogs.warning(duplicateTitle, duplicateMessage);
+                Dialogs.warning(duplicateTitleBinding, duplicateMessageBinding);
                 nameProperty.apply(item).set(event.getOldValue());
                 return;
             }
             nameProperty.apply(item).set(newName);
         });
 
-        TableColumn<T, Integer> sizeCol = new TableColumn<>(sizeLabel);
+        TableColumn<T, Integer> sizeCol = new TableColumn<>(sizeLabelBinding.get());
         sizeCol.setCellValueFactory(c -> sizeProperty.apply(c.getValue()).asObject());
         sizeCol.setCellFactory(col -> new IntegerSpinnerTableCell<>(minSize, maxSize, defaultSize, 80, sizeProperty));
         sizeCol.setEditable(true);
@@ -123,7 +135,8 @@ public class NamedSizeTableSection<T> extends VBox {
 
         table.getColumns().addAll(nameCol, sizeCol);
 
-        Button removeBtn = new Button("Remove Selected");
+        Button removeBtn = new Button();
+        removeBtn.textProperty().bind(removeSelectedBinding);
         removeBtn.getStyleClass().add("ghost-button");
         removeBtn.setOnAction(e -> {
             T selected = table.getSelectionModel().getSelectedItem();
@@ -132,6 +145,10 @@ public class NamedSizeTableSection<T> extends VBox {
             }
         });
 
-        getChildren().addAll(new Label(addLabel), form, formActions, new Label(existingLabel), table, removeBtn);
+        var addLabel = new Label();
+        addLabel.textProperty().bind(addLabelBinding);
+        var existingLabel = new Label();
+        existingLabel.textProperty().bind(existingLabelBinding);
+        getChildren().addAll(addLabel, form, formActions, existingLabel, table, removeBtn);
     }
 }
