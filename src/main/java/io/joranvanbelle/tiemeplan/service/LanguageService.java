@@ -7,6 +7,7 @@ import javafx.beans.property.SimpleObjectProperty;
 
 import java.text.MessageFormat;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.Arrays;
 import java.util.Locale;
@@ -65,6 +66,11 @@ public class LanguageService {
 
     public StringBinding dayOfWeek(DayOfWeek dayOfWeek) {
         return Bindings.createStringBinding(() -> dayOfWeek.getDisplayName(TextStyle.FULL, currentLanguage.getLocale()),
+            bundle);
+    }
+
+    public StringBinding dayOfWeek(DayOfWeek dayOfWeek, LocalTime time) {
+        return Bindings.createStringBinding(() -> dayOfWeek.getDisplayName(TextStyle.FULL, currentLanguage.getLocale()) + " " + time,
             bundle);
     }
 

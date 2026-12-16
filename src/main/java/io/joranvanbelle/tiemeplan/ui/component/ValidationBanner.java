@@ -26,6 +26,7 @@ public class ValidationBanner extends VBox {
         this.onIssueClick = onIssueClick;
     }
 
+    // todo - update language
     public void setIssues(List<ValidationIssue> issues) {
         getChildren().clear();
         if (issues == null || issues.isEmpty()) {

@@ -23,6 +23,7 @@ public final class ScenarioValidator {
     private ScenarioValidator() {
     }
 
+    // todo - translate
     public static List<ValidationIssue> validate(ScenarioViewModel scenario) {
         var issues = new ArrayList<ValidationIssue>();
 
