@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.ui.navigation;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import javafx.scene.Node;
 import javafx.scene.layout.BorderPane;
 
@@ -9,6 +10,8 @@ public class NavigationService {
     private final BorderPane contentPane;
     private final Map<Screen, ViewProvider> providers = new EnumMap<>(Screen.class);
     private Screen currentScreen;
+    private Consumer<Screen> screenChangeListener = _ -> {
+    };
 
     public NavigationService(BorderPane contentPane) {
         this.contentPane = contentPane;
@@ -18,7 +21,11 @@ public class NavigationService {
         providers.put(screen, provider);
     }
 
-    // todo - update nav bar
+    public void setScreenChangeListener(Consumer<Screen> listener) {
+        screenChangeListener = listener == null ? _ -> {
+        } : listener;
+    }
+
     public void navigateTo(Screen screen) {
         var provider = providers.get(screen);
         if (provider == null) {
@@ -27,6 +34,7 @@ public class NavigationService {
         Node view = provider.getView();
         contentPane.setCenter(view);
         currentScreen = screen;
+        screenChangeListener.accept(screen);
     }
 
     public Screen getCurrentScreen() {

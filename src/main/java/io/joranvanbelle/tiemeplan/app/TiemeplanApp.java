@@ -65,15 +65,16 @@ public class TiemeplanApp extends Application {
         toolBar.getItems().add(appTitle);
 
         ToggleGroup navigationGroup = new ToggleGroup();
+        var navigationButtons = new java.util.EnumMap<Screen, ToggleButton>(Screen.class);
         ToggleButton defaultButton = null;
         for (Screen screen : Screen.values()) {
             ToggleButton button = new ToggleButton();
             button.textProperty().bind(languageService.text(screen.getTitle()));
             button.getStyleClass().add("nav-button");
             button.setToggleGroup(navigationGroup);
+            navigationButtons.put(screen, button);
             button.setAccessibleText("Open " + screen.getTitle());
             button.setOnAction(_ -> {
-                button.setSelected(true);
                 navigationService.navigateTo(screen);
             });
             toolBar.getItems().add(button);
@@ -81,6 +82,12 @@ public class TiemeplanApp extends Application {
                 defaultButton = button;
             }
         }
+        navigationService.setScreenChangeListener(screen -> {
+            ToggleButton activeButton = navigationButtons.get(screen);
+            if (activeButton != null) {
+                activeButton.setSelected(true);
+            }
+        });
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
