@@ -429,6 +429,8 @@
                     <name>tiemeplan</name>
                     <tagName>v{{projectVersion}}</tagName>
                     <releaseName>Tiemeplan {{projectVersion}}</releaseName>
+                    <!-- GitHub locks releases after publishing, so upload assets while the release is still a draft. -->
+                    <immutableRelease>true</immutableRelease>
                     <!-- Closing milestones needs the issues permission, which the workflow token lacks. -->
                     <milestone>
                       <close>false</close>
