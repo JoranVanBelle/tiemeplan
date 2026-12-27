@@ -22,6 +22,9 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -119,6 +122,7 @@ public class TiemeplanApp extends Application {
         themeToggle.setOnAction(_ -> themeService.toggleTheme());
 
         stage.setTitle("Tiemeplan");
+        stage.getIcons().add(loadAppIcon());
         stage.setMinWidth(1000);
         stage.setMinHeight(700);
         stage.setScene(scene);
@@ -128,5 +132,26 @@ public class TiemeplanApp extends Application {
             defaultButton.setSelected(true);
         }
         navigationService.navigateTo(Screen.SETUP);
+    }
+
+    private Image loadAppIcon() {
+        var iconUrl = TiemeplanApp.class.getResource("/packaging/icon.png");
+        return iconUrl == null ? createFallbackIcon() : new Image(iconUrl.toExternalForm());
+    }
+
+    private Image createFallbackIcon() {
+        int size = 64;
+        int background = 0xff315f88;
+        int foreground = 0xffffffff;
+        WritableImage icon = new WritableImage(size, size);
+        PixelWriter pixels = icon.getPixelWriter();
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                boolean isT = (y >= 16 && y < 24 && x >= 14 && x < 50)
+                        || (y >= 24 && y < 49 && x >= 28 && x < 36);
+                pixels.setArgb(x, y, isT ? foreground : background);
+            }
+        }
+        return icon;
     }
 }

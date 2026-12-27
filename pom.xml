@@ -146,6 +146,14 @@
         <directory>src/main/resources</directory>
         <filtering>true</filtering>
       </resource>
+      <resource>
+        <directory>src/main/packaging</directory>
+        <targetPath>packaging</targetPath>
+        <filtering>false</filtering>
+        <includes>
+          <include>icon.png</include>
+        </includes>
+      </resource>
     </resources>
     <plugins>
       <plugin>
