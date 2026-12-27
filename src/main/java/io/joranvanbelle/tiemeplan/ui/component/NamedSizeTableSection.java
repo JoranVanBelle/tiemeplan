@@ -60,11 +60,11 @@ public class NamedSizeTableSection<T> extends VBox {
         sizeSpinner.setEditable(true);
         sizeSpinner.setPrefWidth(120);
 
-        Label nameLabel = new Label();
+        Label nameLabel = new InfoLabel();
         nameLabel.textProperty().bind(nameBinding);
         form.add(nameLabel, 0, 0);
         form.add(nameField, 1, 0);
-        var sizeLabel = new Label();
+        var sizeLabel = new InfoLabel();
         form.add(sizeLabel, 0, 1);
         form.add(sizeSpinner, 1, 1);
 
@@ -95,7 +95,7 @@ public class NamedSizeTableSection<T> extends VBox {
         formActions.setAlignment(Pos.CENTER_RIGHT);
 
         TableView<T> table = new TableView<>(items);
-        var emptyLabel = new Label();
+        var emptyLabel = new InfoLabel();
         emptyLabel.textProperty().bind(emptyTableBinding);
         table.setPlaceholder(emptyLabel);
         table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
@@ -145,9 +145,9 @@ public class NamedSizeTableSection<T> extends VBox {
             }
         });
 
-        var addLabel = new Label();
+        var addLabel = new InfoLabel();
         addLabel.textProperty().bind(addLabelBinding);
-        var existingLabel = new Label();
+        var existingLabel = new InfoLabel();
         existingLabel.textProperty().bind(existingLabelBinding);
         getChildren().addAll(addLabel, form, formActions, existingLabel, table, removeBtn);
     }

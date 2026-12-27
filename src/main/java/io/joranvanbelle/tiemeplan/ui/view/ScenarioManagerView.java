@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.ui.view;
 import io.joranvanbelle.tiemeplan.model.ScenarioDto;
 import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.ScenarioPersistenceService;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.util.ApplicationLogger;
@@ -59,7 +60,7 @@ public class ScenarioManagerView implements ViewProvider {
         var titleLabel = new Label();
         titleLabel.textProperty().bind(languageService.text("scenario.title"));
         titleLabel.getStyleClass().add("screen-title");
-        var subtitleLabel = new Label();
+        var subtitleLabel = new InfoLabel();
         subtitleLabel.textProperty().bind(languageService.text("scenario.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
@@ -74,7 +75,7 @@ public class ScenarioManagerView implements ViewProvider {
         var exportTitle = new Label();
         exportTitle.textProperty().bind(languageService.text("scenario.export.title"));
         exportTitle.getStyleClass().add("card-title");
-        var exportSub = new Label();
+        var exportSub = new InfoLabel();
         exportSub.textProperty().bind(languageService.text("scenario.export.subtitle"));
         exportSub.getStyleClass().add("card-subtitle");
         var exportActions = new HBox(10);
@@ -95,7 +96,7 @@ public class ScenarioManagerView implements ViewProvider {
         var importTitle = new Label();
         importTitle.textProperty().bind(languageService.text("scenario.import.title"));
         importTitle.getStyleClass().add("card-title");
-        var importSub = new Label();
+        var importSub = new InfoLabel();
         importSub.textProperty().bind(languageService.text("scenario.import.subtitle"));
         importSub.getStyleClass().add("card-subtitle");
         var importActions = new HBox(10);

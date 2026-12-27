@@ -94,7 +94,7 @@ public class ConstraintsView implements ViewProvider {
         Label titleLabel = new Label();
         titleLabel.textProperty().bind(languageService.text("constraints.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label();
+        InfoLabel subtitleLabel = new InfoLabel();
         subtitleLabel.textProperty().bind(languageService.text("constraints.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
@@ -219,7 +219,7 @@ public class ConstraintsView implements ViewProvider {
         Label t = new Label();
         t.textProperty().bind(title);
         t.getStyleClass().add("card-title");
-        Label s = new Label();
+        InfoLabel s = new InfoLabel();
         s.textProperty().bind(subtitle);
         s.getStyleClass().add("card-subtitle");
         card.getChildren().addAll(t, s);
@@ -232,7 +232,7 @@ public class ConstraintsView implements ViewProvider {
         Label title = new Label();
         title.textProperty().bind(languageService.text("constraints.card.courses.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label();
+        InfoLabel subtitle = new InfoLabel();
         subtitle.textProperty().bind(languageService.text("constraints.card.courses.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 
@@ -251,7 +251,7 @@ public class ConstraintsView implements ViewProvider {
         Button linkButton = new Button();
         linkButton.textProperty().bind(languageService.text("constraints.card.courses.button.link"));
         linkButton.getStyleClass().add("secondary-button");
-        Label feedback = new Label();
+        InfoLabel feedback = new InfoLabel();
         feedback.getStyleClass().add("card-subtitle");
         VBox chains = new VBox(8);
         Runnable[] refreshRef = new Runnable[1];
@@ -303,7 +303,7 @@ public class ConstraintsView implements ViewProvider {
                 }
             }
             if (linkedChains.isEmpty()) {
-                Label empty = new Label();
+                InfoLabel empty = new InfoLabel();
                 empty.textProperty().bind(courses.isEmpty() ? languageService.text("constrains.card.courses.no-courses")
                         : languageService.text("constraints.card.courses.no-links"));
                 empty.getStyleClass().add("card-subtitle");
@@ -317,7 +317,7 @@ public class ConstraintsView implements ViewProvider {
                         courseLabel.setWrapText(true);
                         row.getChildren().add(courseLabel);
                         if (i < chain.size() - 1) {
-                            Label arrow = new Label("→");
+                            InfoLabel arrow = new InfoLabel("→");
                             arrow.getStyleClass().add("card-subtitle");
                             Button split = new Button();
                             split.textProperty()
@@ -372,7 +372,7 @@ public class ConstraintsView implements ViewProvider {
         Label title = new Label();
         title.textProperty().bind(languageService.text("constraints.card.classrooms.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label();
+        InfoLabel subtitle = new InfoLabel();
         subtitle.textProperty().bind(languageService.text("constraints.card.classrooms.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 
@@ -449,7 +449,7 @@ public class ConstraintsView implements ViewProvider {
         Label title = new Label();
         title.textProperty().bind(languageService.text("constraints.card.teachers.title"));
         title.getStyleClass().add("card-title");
-        Label subtitle = new Label();
+        InfoLabel subtitle = new InfoLabel();
         subtitle.textProperty().bind(languageService.text("constraints.card.teachers.subtitle"));
         subtitle.getStyleClass().add("card-subtitle");
 

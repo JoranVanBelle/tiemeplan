@@ -7,7 +7,6 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
@@ -57,7 +56,7 @@ public class StringListSection extends VBox {
         form.getChildren().addAll(field, addBtn);
 
         ListView<String> list = new ListView<>(items);
-        var emptyLabel = new Label();
+        var emptyLabel = new InfoLabel();
         emptyLabel.textProperty().bind(emptyListBinding);
         list.setPlaceholder(emptyLabel);
         list.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
@@ -97,9 +96,9 @@ public class StringListSection extends VBox {
             }
         });
 
-        var addLabel = new Label();
+        var addLabel = new InfoLabel();
         addLabel.textProperty().bind(addLabelBinding);
-        var existingLabel = new Label();
+        var existingLabel = new InfoLabel();
         existingLabel.textProperty().bind(existingLabelBinding);
         getChildren().addAll(addLabel, form, existingLabel, list, removeBtn);
     }

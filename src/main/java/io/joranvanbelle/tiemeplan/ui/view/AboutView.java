@@ -1,6 +1,7 @@
 package io.joranvanbelle.tiemeplan.ui.view;
 
 import io.joranvanbelle.tiemeplan.service.LanguageService;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.util.AppInfo;
 
@@ -65,7 +66,7 @@ public class AboutView implements ViewProvider {
         HBox nameRow = new HBox(10, appName, versionPill);
         nameRow.setAlignment(Pos.CENTER_LEFT);
 
-        Label appDescription = new Label();
+        InfoLabel appDescription = new InfoLabel();
         appDescription.textProperty().bind(languageService.text("about.application-description"));
         appDescription.getStyleClass().add("screen-subtitle");
 

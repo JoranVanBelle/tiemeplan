@@ -2,6 +2,7 @@ package io.joranvanbelle.tiemeplan.ui.view;
 
 import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.converters.StudentGroupStringConverter;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.navigation.ViewProvider;
 import io.joranvanbelle.tiemeplan.viewmodel.CourseViewModel;
 import io.joranvanbelle.tiemeplan.viewmodel.ScenarioViewModel;
@@ -61,14 +62,14 @@ public class CoursesView implements ViewProvider {
         Label titleLabel = new Label();
         titleLabel.textProperty().bind(languageService.text("courses.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label();
+        InfoLabel subtitleLabel = new InfoLabel();
         subtitleLabel.textProperty().bind(languageService.text("courses.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
         root.setTop(header);
 
         TableView<CourseViewModel> table = new TableView<>(scenarioViewModel.courses());
-        var emptyLabel = new Label();
+        var emptyLabel = new InfoLabel();
         emptyLabel.textProperty().bind(languageService.text("courses.overview.empty"));
         table.setPlaceholder(emptyLabel);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);

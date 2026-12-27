@@ -3,6 +3,7 @@ package io.joranvanbelle.tiemeplan.ui.view;
 import io.joranvanbelle.tiemeplan.service.LanguageService;
 import io.joranvanbelle.tiemeplan.service.converters.DayOfWeekStringConverter;
 import io.joranvanbelle.tiemeplan.service.converters.TimeStringConverter;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.component.NamedSizeTableSection;
 import io.joranvanbelle.tiemeplan.ui.component.StringListSection;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
@@ -60,10 +61,10 @@ public class SetupView implements ViewProvider {
 
         VBox header = new VBox(4);
         header.getStyleClass().add("screen-header");
-        Label titleLabel = new Label();
+        Label titleLabel = new InfoLabel();
         titleLabel.textProperty().bind(languageService.text("setup.title"));
         titleLabel.getStyleClass().add("screen-title");
-        Label subtitleLabel = new Label();
+        InfoLabel subtitleLabel = new InfoLabel();
         subtitleLabel.textProperty().bind(languageService.text("setup.subtitle"));
         subtitleLabel.getStyleClass().add("screen-subtitle");
         header.getChildren().addAll(titleLabel, subtitleLabel);
@@ -202,12 +203,12 @@ public class SetupView implements ViewProvider {
         timeField.promptTextProperty()
                 .bind(languageService.text("setup.section.timeslots.input.time.placeholder.unit"));
 
-        var dayLabel = new Label();
+        var dayLabel = new InfoLabel();
         dayLabel.textProperty().bind(languageService.text("setup.section.timeslots.input.day.label"));
         form.add(dayLabel, 0, 0);
         form.add(dayCombo, 1, 0);
 
-        var startTimeLabel = new Label();
+        var startTimeLabel = new InfoLabel();
         startTimeLabel.textProperty().bind(languageService.text("setup.section.timeslots.input.start-time.label"));
         form.add(startTimeLabel, 0, 1);
         form.add(timeField, 1, 1);
@@ -246,7 +247,7 @@ public class SetupView implements ViewProvider {
         formActions.setAlignment(Pos.CENTER_RIGHT);
 
         TableView<TimeslotViewModel> table = new TableView<>(scenarioViewModel.timeslots());
-        var emptyLabel = new Label();
+        var emptyLabel = new InfoLabel();
         emptyLabel.textProperty().bind(languageService.text("setup.section.timeslots.existing.empty"));
         table.setPlaceholder(emptyLabel);
         table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
@@ -293,9 +294,9 @@ public class SetupView implements ViewProvider {
             }
         });
 
-        var addTimeslotLabel = new Label();
+        var addTimeslotLabel = new InfoLabel();
         addTimeslotLabel.textProperty().bind(languageService.text("setup.section.timeslots.input.label"));
-        Label existingTimeslotsLabel = new Label();
+        Label existingTimeslotsLabel = new InfoLabel();
         existingTimeslotsLabel.textProperty().bind(languageService.text("setup.section.timeslots.existing.name.label"));
         box.getChildren().addAll(addTimeslotLabel, form, formActions, existingTimeslotsLabel, table,
                 removeBtn);

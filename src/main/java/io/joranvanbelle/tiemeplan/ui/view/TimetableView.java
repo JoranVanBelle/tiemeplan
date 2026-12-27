@@ -11,6 +11,7 @@ import io.joranvanbelle.tiemeplan.service.export.ExportService;
 import io.joranvanbelle.tiemeplan.service.export.ExportTheme;
 import io.joranvanbelle.tiemeplan.service.export.ScenarioSnapshot;
 import io.joranvanbelle.tiemeplan.service.export.TimetableExportRequest;
+import io.joranvanbelle.tiemeplan.ui.component.InfoLabel;
 import io.joranvanbelle.tiemeplan.ui.dialog.Dialogs;
 import io.joranvanbelle.tiemeplan.ui.dialog.TimetableExportDialog;
 import io.joranvanbelle.tiemeplan.ui.navigation.NavigationService;
@@ -96,7 +97,7 @@ public class TimetableView implements ViewProvider {
         Label titleLabel = new Label();
         titleLabel.getStyleClass().add("screen-title");
         titleLabel.textProperty().bind(languageService.text("timetable.title"));
-        Label subtitleLabel = new Label();
+        InfoLabel subtitleLabel = new InfoLabel();
         subtitleLabel.getStyleClass().add("screen-subtitle");
         subtitleLabel.textProperty().bind(languageService.text("timetable.subtitle"));
         headerText.getChildren().addAll(titleLabel, subtitleLabel);
@@ -198,7 +199,7 @@ public class TimetableView implements ViewProvider {
         var titleLabel = new Label();
         titleLabel.textProperty().bind(titleBinding);
         titleLabel.getStyleClass().add("card-title");
-        var messageLabel = new Label();
+        var messageLabel = new InfoLabel();
         messageLabel.textProperty().bind(messageBinding);
         messageLabel.getStyleClass().add("card-subtitle");
         messageLabel.setWrapText(true);
